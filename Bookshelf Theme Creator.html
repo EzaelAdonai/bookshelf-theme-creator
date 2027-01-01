@@ -56,7 +56,6 @@ canvas{max-width:100%;max-height:100%;border-radius:4px}
 #pc{touch-action:none;background:repeating-conic-gradient(#fff 0 25%,#e6e6e9 0 50%) 0 0/24px 24px;box-shadow:0 0 0 1px var(--hair),0 18px 50px rgba(0,0,0,.2)}
 .bar{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:10px;pointer-events:none}
 .bar>*{pointer-events:auto}
-#pg{padding:0 6px;min-width:92px;text-align:center}
 .brush{padding:0 16px;gap:10px;height:40px}
 .brush input{width:110px}
 #hint,#msg{position:absolute;left:50%;transform:translateX(-50%);z-index:3;max-width:min(560px,calc(100% - 48px));padding:10px 18px;border-radius:20px;background:var(--glass);backdrop-filter:blur(20px) saturate(1.5);box-shadow:var(--lift);text-align:center;width:max-content}
@@ -155,8 +154,8 @@ body.drop::after{content:"Drop to add";position:fixed;inset:10px;z-index:9;displ
 @keyframes k{from{transform:translateX(0)}to{transform:translateX(194%)}}
 #kindleBox .btns{justify-content:flex-end}
 #kindleBox .btns>*{flex:0 0 auto;min-width:104px;min-height:38px;border-radius:12px}
-@media(max-width:1180px){#doc,.t{display:none}header{grid-template-columns:auto 1fr auto}#tabs{justify-self:center}.bar{flex-wrap:wrap;bottom:10px;gap:8px}.stage{padding-bottom:118px}}
-@media(max-width:940px){header .l{display:none}}
+@media(max-width:1180px){#doc,.t{display:none}header{grid-template-columns:auto 1fr auto}#tabs{justify-self:center}}
+@media(max-width:940px){header .l{display:none}.bar{flex-wrap:wrap;bottom:10px;gap:8px}.stage{padding-bottom:118px}}
 @media(max-width:820px){body{height:auto;overflow:auto;grid-template:auto 82vh auto/minmax(0,1fr)}header{grid-template-columns:auto auto;justify-content:space-between;padding:10px 12px}header .l{display:none}#tabs{grid-row:2;grid-column:1/-1;justify-self:center}main{grid-area:2/1}aside{grid-area:3/1;margin:0 12px 14px}#welcome{grid-area:2/1/3/2;margin:0}.bar{flex-wrap:wrap}.stage{padding-bottom:120px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -171,7 +170,6 @@ body.drop::after{content:"Drop to add";position:fixed;inset:10px;z-index:9;displ
 <symbol id="right" viewBox="0 0 20 20"><path d="m8 4.5 5.5 5.5L8 15.5"/></symbol>
 <symbol id="sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.4"/><path d="M10 2v1.6M10 16.4V18M2 10h1.6M16.4 10H18M4.3 4.3l1.2 1.2M14.5 14.5l1.2 1.2M4.3 15.7l1.2-1.2M14.5 5.5l1.2-1.2"/></symbol>
 <symbol id="moon" viewBox="0 0 20 20"><path d="M16.5 12A7 7 0 0 1 8 3.5a7 7 0 1 0 8.5 8.5z"/></symbol>
-<symbol id="mix" viewBox="0 0 20 20"><path d="M2.5 6H5c4 0 5 8 9 8h3.5M2.5 14H5c1.4 0 2.4-1 3.2-2.3M10.800 8.300C11.600 7 12.600 6 14 6h3.500M15.500 3.800 17.700 6l-2.200 2.200M15.500 11.800l2.200 2.200-2.200 2.200"/></symbol>
 <symbol id="sStand" viewBox="0 0 34 28"><path d="M3 22h28"/><rect x="12" y="8" width="10" height="14" rx="2" fill="currentColor" fill-opacity=".2"/></symbol>
 <symbol id="sSit" viewBox="0 0 34 28"><path d="M3 15h9M22 15h9"/><rect x="12" y="6" width="10" height="17" rx="2" fill="currentColor" fill-opacity=".2"/></symbol>
 <symbol id="sHang" viewBox="0 0 34 28"><path d="M3 5h28M17 5v4"/><rect x="12" y="9" width="10" height="14" rx="2" fill="currentColor" fill-opacity=".2"/></symbol>
@@ -196,7 +194,6 @@ body.drop::after{content:"Drop to add";position:fixed;inset:10px;z-index:9;displ
   <p id="hint" hidden></p>
   <div class="stage" id="stage"><canvas id="c" width="1264" height="1680" tabindex="0" aria-label="Preview of the bookshelf. Left and right turn the page. With a piece chosen, up and down move it, and plus and minus change its size. With none chosen, up and down slide the book panel."></canvas><canvas id="pc" hidden aria-label="The picture being cleaned up"></canvas></div>
   <div class="bar" id="shelfBar">
-    <div class="cap" role="group" aria-label="Page"><button id="prev" title="Previous page" aria-label="Previous page"><svg class="i"><use href="#left"/></svg></button><span id="pg">Page 1</span><button id="next" title="Next page" aria-label="Next page"><svg class="i"><use href="#right"/></svg></button><button id="shuffle" title="Shuffle: show another mix of pieces" aria-label="Shuffle"><svg class="i"><use href="#mix"/></svg><span class="t">Shuffle</span></button></div>
     <div class="cap" role="group" aria-label="Layout"><button data-home="1" aria-pressed="true" title="The home page, with the book panel on top">Home</button><button data-home="0" aria-pressed="false" title="The book panel slid up, for three shelves. You can also click the book icon on the preview">Shelves</button></div>
     <div class="cap" role="group" aria-label="Light"><button data-night="0" aria-pressed="true" title="Day" aria-label="Day"><svg class="i"><use href="#sun"/></svg></button><button data-night="1" aria-pressed="false" title="Night" aria-label="Night"><svg class="i"><use href="#moon"/></svg></button></div>
     <div class="cap" role="group" aria-label="Colour"><button data-grey="0" aria-pressed="true">Colour</button><button data-grey="1" aria-pressed="false">Kindle greys</button></div>
@@ -276,7 +273,7 @@ body.drop::after{content:"Drop to add";position:fixed;inset:10px;z-index:9;displ
       <label class="f"><span>Cover piece</span><select id="tHero" style="max-width:150px"></select></label>
     </section>
     <details class="sec" id="colSec"><summary><svg class="i"><use href="#right"/></svg>Colours of the text and panels</summary><div class="in"><p class="soft">These show on the Kindle, not in this preview. Left is day, right is night.</p><div class="cols" id="cols"></div></div></details>
-    <p class="soft">The shelf follows the plugin's own spacing, but the plugin picks which pieces appear on each page. Shuffle shows other mixes.</p>
+    <p class="soft">The shelf follows the plugin's own spacing, but the plugin picks which pieces appear on each page. The tabs on the preview show other mixes.</p>
   </div>
 </aside>
 
@@ -313,7 +310,7 @@ const E0=()=>({bg:0,spots:[],strokes:[],outline:0,bright:0,contrast:0});
 const blank=()=>({order:[],P:{},T:{},meta:{},colours:{}});
 let dir=null,folder="Theme",files=new Map(),disk=new Map(),opened={},raw={orn:{},meta:{},colours:{}},S=blank();
 let past=[],future=[],lastTag="",lastT=0,ids=0;
-let sel=null,page=0,chip=0,slide=null,pop=null,found=null,hero=null,lifted=null,shown=[],seed=0,night=false,grey=false,hits=[],dirty=false,view="shelf",tool="spot",busy=false;
+let sel=null,page=0,chip=0,slide=null,pop=null,found=null,hero=null,lifted=null,shown=[],night=false,grey=false,hits=[],dirty=false,view="shelf",tool="spot",busy=false;
 let hush=0;
 const say=t=>{const m=$("msg");m.textContent=t;m.classList.remove("off");clearTimeout(hush);const stays=/^(Could not|The folder was not|That folder could)|typing mistake|Could not read/.test(t);m.classList.toggle("soft",!stays);if(!stays)hush=setTimeout(()=>m.classList.add("off"),3500+t.length*45)};
 const  clone=o=>JSON.parse(JSON.stringify(o)), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), r3=v=>Math.round(v*1000)/1000;
@@ -407,7 +404,7 @@ async function load(list_,h,name,more){
   begin(s,m,dk,js,h||null,name||"Theme");
   if(fresh_)say("New theme started in "+name+". Add your pictures.");
   else say(S.order.length+(S.order.length===1?" piece opened. Click it":" pieces opened. Click one")+" on the shelf to change it."+(svg?" "+svg+" SVG "+(svg>1?"drawings stay":"drawing stays")+" in the theme, but can't be shown here.":"")+(bad.length?" Could not read: "+bad.join(", ")+".":""));return true}
-function begin(s,m,dk,js,h,name){example=false;document.body.classList.remove("start");$("welcome").hidden=true;S=s;files=m;disk=dk;raw=js;opened=snap();dir=h;folder=name;past=[];future=[];lastTag="";dirty=false;page=chip=0;pop=found=lifted=null;hero=BOOKS[0];sel=null;seed=0;all(".needs").forEach(b=>b.disabled=false);setView("shelf");refresh(true)}
+function begin(s,m,dk,js,h,name){example=false;document.body.classList.remove("start");$("welcome").hidden=true;S=s;files=m;disk=dk;raw=js;opened=snap();dir=h;folder=name;past=[];future=[];lastTag="";dirty=false;page=chip=0;pop=found=lifted=null;hero=BOOKS[0];sel=null;all(".needs").forEach(b=>b.disabled=false);setView("shelf");refresh(true)}
 function newTheme(){const s=blank();s.meta.name="My Theme";begin(s,new Map(),new Map(),{orn:{},meta:{},colours:{}},null,"My Theme")}
 let example=false;
 async function showExample(){ // opens with something on the shelf; "Remove the example theme" turns it off for good
@@ -633,12 +630,10 @@ function layout(){ // the plank's numbers for this row height: plankUnit, plankF
 const PX=38,PW=W-76; // where the plank starts, and how wide it is
 let starts=[0]; // how many books come before each page, and the total at the end
 const pages=()=>found?Math.max(1,starts.length-1):Math.max(1,Math.ceil(S.order.length/PER));
-function deck(){const d=[...S.order],mix=seed+chip*101;if(mix){const R=rng(mix*7919);for(let i=d.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[d[i],d[j]]=[d[j],d[i]]}}return d}
+function deck(){const d=[...S.order];if(chip){const R=rng(chip*101*7919);for(let i=d.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[d[i],d[j]]=[d[j],d[i]]}}return d}
 function pick(n,stay){sel=n;if(n&&!stay){found=pop=null}if(n&&!stay)page=Math.floor(deck().indexOf(n)/PER);setTab("piece");refresh(!S.order.every((x,i)=>$("list").children[i]&&$("list").children[i].dataset.n===x)||$("list").children.length!==S.order.length)}
 function setView(v){view=v;$("shelfBar").hidden=v!=="shelf";$("picBar").hidden=v==="shelf";cv.hidden=v!=="shelf";pc.hidden=v==="shelf";$("stage").classList.toggle("pic",v!=="shelf");if(v!=="shelf")$("msg").classList.add("off");$("stage").classList.toggle("zoom",v==="shelf"&&$("zoom").getAttribute("aria-pressed")==="true");hint()}
 function hint(){const h=$("hint");h.hidden=view==="shelf";h.textContent=tool==="spot"?"Click any leftover background to remove it, like the gap between two legs."+(sel&&mode(S.P[sel].s)==="sit"?" Drag the blue line to where the shelf edge should be.":""):tool==="erase"?"Paint over anything you want to remove.":"Paint over anything that was removed by mistake."}
-$("prev").onclick=()=>{page=(page+pages()-1)%pages();refresh()};$("next").onclick=()=>{page=(page+1)%pages();refresh()};
-$("shuffle").onclick=()=>{seed++;if(sel)page=Math.floor(deck().indexOf(sel)/PER);refresh()};
 $("zoom").onclick=()=>{const on=$("zoom").getAttribute("aria-pressed")!=="true";$("zoom").setAttribute("aria-pressed",on);$("zoom").textContent=on?"Zoom out":"Zoom in";$("stage").classList.toggle("zoom",on)};
 const press=(k,v)=>all("[data-"+k+"]").forEach(o=>o.setAttribute("aria-pressed",o.dataset[k]===v));
 all("[data-night],[data-grey],[data-home]").forEach(b=>b.onclick=()=>{const d=b.dataset;if(d.night){night=d.night==="1";$("patC").value=night?"#2f3b46":"#dbe4e8";press("night",d.night)}else if(d.grey){grey=d.grey==="1";press("grey",d.grey)}else{setHome(d.home==="1");return}refresh()});
@@ -782,9 +777,9 @@ function backdrop(){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.imageSmoothing
 function plan(pg,from){ // the rows of one page: its pieces, and books from number `from` on
   const low=n=>mode(S.P[n].s)==="sit",rows=[],books=library();  // dangling pieces go on the upper shelves, where their legs show
   let mine=deck().slice(pg*PER,pg*PER+PER);if(drag&&pg===page)mine=drag.mine;else mine.sort((a,b)=>low(b)-low(a));let bi=from,n=0;
-  const next=d=>{if(d){bi+=d;return}return found?books[bi++]:books[(bi+++1+seed*7)%books.length]};
+  const next=d=>{if(d){bi+=d;return}return found?books[bi++]:books[(bi+++1)%books.length]};
   for(let r=0;r<ROWS;r++){
-    const top=Y0+r*(RH+GAP),foot=top+STAND,a=mine[r*2],b=mine[r*2+1],pa=a&&place(a,r),pb=b&&place(b,r),room=o=>o?o.w+2*o.p:0,free_=Math.max(0,PW-2*U-room(pa)-room(pb)),odd=(r+pg+seed)%2;
+    const top=Y0+r*(RH+GAP),foot=top+STAND,a=mine[r*2],b=mine[r*2+1],pa=a&&place(a,r),pb=b&&place(b,r),room=o=>o?o.w+2*o.p:0,free_=Math.max(0,PW-2*U-room(pa)-room(pb)),odd=(r+pg)%2;
     // one shelf reads books, piece, books, piece; the next one the other way round
     const g1=fill(pa?free_*(odd?.56:.44):free_,foot,next,i=>!i),g2=pa?fill(free_-g1.w,foot,next,i=>i===(odd?2:3)):{out:[],w:0},seq=odd?[pa,...g1.out,pb,...g2.out]:[...g1.out,pa,...g2.out,pb];
     n+=g1.out.length+g2.out.length;const wide=g1.w+g2.w+room(pa)+room(pb);let x=PX+Math.max(U,found?0:(PW-wide)/2),first=true;const out=[];
@@ -804,7 +799,7 @@ function shelves(){hits=[];const{rows,mine}=planAll();last=mine;
   for(const r of rows)for(const o of r.out)if(o.front)piece(o,ceil)}
 const greys=()=>{if(grey){const im=g.getImageData(0,0,W,H),d=im.data;for(let i=0;i<d.length;i+=4){const v=Math.round((d[i]*.299+d[i+1]*.587+d[i+2]*.114)/17)*17;d[i]=d[i+1]=d[i+2]=v}g.putImageData(im,0,0)}};
 function draw(){
-  $("pg").textContent=`Page ${page+1} of ${pages()}`;backdrop();
+  backdrop();
   if(slide){const t=slide.t;for(const [im,y,a] of [[slide.down,-SLIDE*t,1-ramp(slide.mix,.5,1)],[slide.up,SLIDE*(1-t),ramp(slide.mix,0,.6)]])if(a){g.globalAlpha=a;g.drawImage(im,0,y)}g.globalAlpha=1;chrome(t);greys();return}
   shelves();chrome();overlay();
   if(!S.order.length&&!pop){g.font="600 34px "+FONT;const t="Add a picture to put it on your shelf",w=g.measureText(t).width+72,y=home?1002:800;g.shadowColor="rgba(0,0,0,.25)";g.shadowBlur=30;g.fillStyle=BLUE;g.beginPath();g.roundRect((W-w)/2,y-44,w,88,44);g.fill();g.shadowBlur=0;g.shadowColor="transparent";g.fillStyle="#fff";g.textAlign="center";g.fillText(t,W/2,y+12)}
@@ -867,7 +862,7 @@ function enter(){(pop.k==="search"?search:jump)()}
 function search(){const q=pop.text.trim();if(!q)return;const k=key_(q),books=BOOKS.filter(b=>[b.t,b.a,...b.g].some(t=>key_(t).includes(k)));if(!books.length){pop.bad=`No books found for “${q}”`;refresh();return}found={q,books};page=0;sel=null;show_(null)}
 const pageOf=n=>Math.max(0,starts.findLastIndex((a,i)=>a<=n&&i<starts.length-1));
 function jump(){const t=pop.text.trim(),n=+t,all_=starts[starts.length-1];if(!t)return;if(!/^\d+$/.test(t)){letter();return}if(n<1||n>all_){pop.bad=`Book must be between 1 and ${all_}`;refresh();return}page=pageOf(n-1);show_(null)}
-function letter(){const t=key_(pop.text.trim());if(!t||/^\d+$/.test(t))return;const L=library(),all_=starts[starts.length-1];for(let i=0;i<all_;i++){const b=found?L[i]:L[(i+1+seed*7)%L.length];if(titleKey(b).startsWith(t)||key_(b.t).startsWith(t)){page=pageOf(i);hero=b;lifted={b,nth:0};show_(null);return}}pop.bad=`No title starts with “${pop.text.trim()}”`;refresh()}
+function letter(){const t=key_(pop.text.trim());if(!t||/^\d+$/.test(t))return;const L=library(),all_=starts[starts.length-1];for(let i=0;i<all_;i++){const b=found?L[i]:L[(i+1)%L.length];if(titleKey(b).startsWith(t)||key_(b.t).startsWith(t)){page=pageOf(i);hero=b;lifted={b,nth:0};show_(null);return}}pop.bad=`No title starts with “${pop.text.trim()}”`;refresh()}
 function askBox(title,note,hint,rows){const y0=keyboard(),h=330+rows.length*104+(note?44:0),[x,y,w]=card_(title,1010,h,Math.max(40,(y0-h)/2));let b=y;if(note){type_(note,x,b+16,400,30,"left",dim_());b+=44}
   g.strokeStyle=ink();g.lineWidth=3;g.strokeRect(x,b,w,84);g.font=`400 38px ${SANS}`;const tw=g.measureText(pop.text).width;type_(pop.text||hint,x+22,b+56,400,38,"left",pop.text?ink():dim_());g.fillStyle=ink();g.fillRect(x+22+(pop.text?tw+3:-4),b+18,3,48);
   if(pop.bad)type_(pop.bad,x,b+126,600,29);b+=148;for(const r of rows){const bw=(w-20*(r.length-1))/r.length;r.forEach(([t,f,s],i)=>button_(x+i*(bw+20),b,bw,84,t,f,s));b+=104}}
