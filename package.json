@@ -1,7 +1,7 @@
 {
   "name": "bookshelf-theme-creator",
   "productName": "Bookshelf Theme Creator",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Make themes for the Bookshelf plugin of KOReader",
   "author": "EzaelAdonai",
   "license": "AGPL-3.0-only",
@@ -18,7 +18,7 @@
   "build": {
     "appId": "io.github.ezaeladonai.bookshelfthemecreator",
     "copyright": "AGPL-3.0, source on GitHub",
-    "files": ["app/main.js", "app/icon.ico", "Bookshelf Theme Creator.html", "starter.js", "LICENSE", "package.json"],
+    "files": ["app/*.js", "app/icon.ico", "Bookshelf Theme Creator.html", "starter.js", "LICENSE", "package.json"],
     "electronLanguages": ["en-US"],
     "electronFuses": {
       "runAsNode": false,

@@ -123,7 +123,33 @@ details[open]>summary svg{transform:rotate(90deg)}
 body.start>:is(header,main,aside){visibility:hidden}
 body.start #msg{visibility:visible}
 body.drop::after{content:"Drop to add";position:fixed;inset:10px;z-index:9;display:grid;place-items:center;border:4px solid var(--blue);border-radius:24px;background:rgba(255,255,255,.7);font-size:28px;font-weight:700;color:var(--blue);pointer-events:none}
-@media(max-width:1080px){#doc,.t{display:none}}
+/* Send to Kindle */
+#kindleBox{width:min(480px,calc(100vw - 32px));padding:26px;border:0;border-radius:22px;background:#f4f6f4;color:inherit;box-shadow:0 30px 90px rgba(0,0,0,.45)}
+#kindleBox::backdrop{background:rgba(12,18,14,.45);backdrop-filter:blur(6px)}
+#kindleBox form{display:flex;flex-direction:column;gap:18px}
+#kindleBox h2{font-size:21px;margin:0}
+#kSteps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px;border-radius:14px;background:var(--fill);padding:12px 16px}
+#kSteps li{display:flex;gap:10px;line-height:1.55}
+#kSteps li::before{content:counter(k);counter-increment:k;color:var(--soft);font-variant-numeric:tabular-nums}
+#kSteps{counter-reset:k}
+.pair{display:grid;grid-template-columns:1fr 124px;gap:12px}
+.pair label{min-width:0;font-weight:600}
+.pair input[type=text]{font-size:18px;font-weight:400;padding:10px 12px;background:#fff;font-variant-numeric:tabular-nums}
+#kCode{letter-spacing:.28em}
+#kindleBox [aria-invalid=true]{border-color:#c4161c;box-shadow:0 0 0 1px #c4161c}
+#kBad{color:#a81218;line-height:1.45}
+#kWay{display:flex;gap:18px;align-items:center}
+#kPic{width:92px;height:92px;object-fit:contain;flex:none;padding:10px;border-radius:16px;background:var(--fill)}
+#kWay>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+#kNow{line-height:1.45}
+#kBar{height:6px;border-radius:3px;background:rgba(0,0,0,.12);overflow:hidden}
+#kBar i{display:block;height:100%;width:0;border-radius:3px;background:var(--blue);transition:width .2s}
+#kBar.wait i{width:34%!important;animation:k 1.5s ease-in-out infinite alternate}
+@keyframes k{from{transform:translateX(0)}to{transform:translateX(194%)}}
+#kindleBox .btns{justify-content:flex-end}
+#kindleBox .btns>*{flex:0 0 auto;min-width:104px;min-height:38px;border-radius:12px}
+@media(max-width:1180px){#doc,.t{display:none}header{grid-template-columns:auto 1fr auto}#tabs{justify-self:center}.bar{flex-wrap:wrap;bottom:10px;gap:8px}.stage{padding-bottom:118px}}
+@media(max-width:940px){header .l{display:none}}
 @media(max-width:820px){body{height:auto;overflow:auto;grid-template:auto 82vh auto/minmax(0,1fr)}header{grid-template-columns:auto auto;justify-content:space-between;padding:10px 12px}header .l{display:none}#tabs{grid-row:2;grid-column:1/-1;justify-self:center}main{grid-area:2/1}aside{grid-area:3/1;margin:0 12px 14px}#welcome{grid-area:2/1/3/2;margin:0}.bar{flex-wrap:wrap}.stage{padding-bottom:120px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -154,7 +180,7 @@ body.drop::after{content:"Drop to add";position:fixed;inset:10px;z-index:9;displ
   <div class="cap" id="tabs" role="group" aria-label="What to change"><button data-tab="piece" aria-pressed="true">Pieces</button><button data-tab="back" aria-pressed="false">Background</button><button data-tab="theme" aria-pressed="false">Theme</button></div>
   <div>
     <div class="cap"><button id="undo" disabled title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="i"><use href="#undoI"/></svg></button><button id="redo" disabled title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="i"><use href="#redoI"/></svg></button></div>
-    <div class="cap"><button id="zip" disabled title="Make a zip to install on your Kindle">Make zip</button></div>
+    <div class="cap"><button id="zip" disabled title="Make a zip to install on your Kindle">Make zip</button><button id="send" hidden disabled title="Put this theme on your Kindle over Wi-Fi">Send to Kindle</button></div>
     <button class="main" id="save" disabled title="Save (Ctrl+S)">Save</button>
   </div>
 </header>
@@ -253,6 +279,17 @@ body.drop::after{content:"Drop to add";position:fixed;inset:10px;z-index:9;displ
   <div class="pick"><button id="wNew"><svg class="i"><use href="#wShelf"/></svg>New theme<small>Start with your own pictures</small></button><button id="wOpen"><svg class="i"><use href="#wOpenI"/></svg>Open a theme<small>Choose its folder</small></button></div>
   <button id="last" hidden>Open last folder</button>
 </section>
+<dialog id="kindleBox" aria-labelledby="kTitle"><form novalidate>
+  <h2 id="kTitle">Send to Kindle</h2>
+  <div id="kAsk" style="display:contents">
+    <ol id="kSteps"><li>On the Kindle, open Bookshelf's menu.</li><li><span>Tap <b>Online tools</b>, then <b>Browse and install theme packs</b>.</span></li><li>Type the address and code it shows.</li></ol>
+    <div class="pair"><label>Address<input type="text" id="kAddr" placeholder="192.168.1.20:8765" autocomplete="off" spellcheck="false"></label><label>Code<input type="text" id="kCode" placeholder="0000" inputmode="numeric" maxlength="4" autocomplete="off"></label></div>
+    <label class="check">Make it the Kindle's default theme<input type="checkbox" id="kUse" checked></label>
+  </div>
+  <div id="kWay" hidden><img id="kPic" alt=""><div><p id="kNow" role="status"></p><div id="kBar"><i></i></div></div></div>
+  <p id="kBad" role="alert" hidden></p>
+  <div class="btns"><button type="button" id="kNo">Cancel</button><button class="main" id="kGo">Send</button></div>
+</form></dialog>
 <input type="file" id="fDir" webkitdirectory hidden>
 <input type="file" id="fPic" accept="image/*" multiple hidden>
 <input type="file" id="fOne" accept="image/*" hidden>
@@ -437,13 +474,44 @@ async function zipBlob(entries){const enc=new TextEncoder(),parts=[],central=[],
     const l=head(30,0x04034b50);body(l,4);const c=head(46,0x02014b50);c.setUint16(4,20,true);body(c,6);c.setUint32(42,at,true);parts.push(l,name,data);central.push(c,name);at+=30+name.length+data.length;size+=46+name.length}
   const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,entries.length,true);e.setUint16(10,entries.length,true);e.setUint32(12,size,true);e.setUint32(16,at,true);return new Blob([...parts,...central,e],{type:"application/zip"})}
 function howTo(f){return `${f.toUpperCase()} - a theme for the Bookshelf plugin in KOReader\r\n\r\nFROM A PHONE OR COMPUTER (Bookshelf 7 or newer)\r\n\r\n1. In Bookshelf's menu, open Online tools, then "Browse and install theme packs".\r\n2. On a phone or computer on the same Wi-Fi, open the address it shows.\r\n3. Send this zip as it is. Do not unzip it.\r\n\r\nBY USB\r\n\r\n1. Unzip this file on a computer and connect the e-reader.\r\n2. Copy the whole "${f}" folder into this folder on it:\r\n\r\n      koreader/icons/bookshelf.ornaments/\r\n\r\n   If "icons" or "bookshelf.ornaments" is not there, create it.\r\n3. Unplug it and restart KOReader.\r\n4. In Bookshelf, open the Theme library and choose "${S.meta.name||f}".\r\n\r\nTo move or resize a piece, long-press it on the shelf.\r\n`}
+async function theZip(){const f=zipFolder(),{z,renamed}=await forZip();return{f,renamed,z:await zipBlob([["How to install.txt",new Blob([howTo(f)])],...[...z].map(([p,b])=>[f+"/"+p,b])])}}
 async function makeZip(instead){
   if(busy)return;busy=true;buttons();
-  try{const f=zipFolder(),{z:all_,renamed}=await forZip(),z=await zipBlob([["How to install.txt",new Blob([howTo(f)])],...[...all_].map(([p,b])=>[f+"/"+p,b])]),a=document.createElement("a");
+  try{const {f,z,renamed}=await theZip(),a=document.createElement("a");
     a.href=URL.createObjectURL(z);a.download=f+".zip";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
     if(instead===true){dirty=false;say(files.size?"This browser can't save into the folder, so the whole theme went to your Downloads as a zip. Unzip it over the old folder.":"Your new theme is in your Downloads as a zip, ready to install. To change it later, unzip it and open its folder.")}else say("The zip is in your Downloads, ready for the Kindle."+(dirty?" It includes your changes, but the theme itself is not saved yet.":"")+(renamed?" Some names were changed to plain letters, because Bookshelf can't unpack others.":""))
   }catch(e){say("Could not make the zip: "+e.message)}busy=false;buttons()}
 $("zip").onclick=()=>makeZip(false);
+
+// ---------- Send to Kindle (only in the Windows app, which adds window.kindle) ----------
+if(window.kindle){
+  const box=$("kindleBox"),mb=n=>(n/1048576).toFixed(1),keep=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};let way="ask",gone=false;
+  const show=(w,text)=>{way=w;$("kAsk").hidden=w!=="ask";$("kAsk").style.display=w==="ask"?"contents":"none";$("kWay").hidden=w==="ask";$("kBar").hidden=w==="done";$("kNow").textContent=text||"";$("kGo").hidden=w==="way";$("kGo").textContent=w==="done"?"Done":"Send";$("kNo").hidden=w==="done";$("kNo").disabled=false;if(w!=="ask"){$("kBad").hidden=true;$(w==="done"?"kGo":"kNo").focus()}};
+  const wrong=(t,field)=>{show("ask");$("kBad").textContent=t;$("kBad").hidden=false;for(const [i,f] of [["kAddr","address"],["kCode","code"]])$(i).setAttribute("aria-invalid",f===field);const at=$(field==="code"?"kCode":"kAddr");if(field){at.focus();at.select()}};
+  const clear=()=>{$("kBad").hidden=true;for(const i of ["kAddr","kCode"])$(i).removeAttribute("aria-invalid")};
+  const bar=p=>{$("kBar").className=p===null?"wait":"";$("kBar").firstChild.style.width=(p||0)*100+"%"};
+  $("send").hidden=false;
+  $("send").onclick=()=>{clear();show("ask");$("kCode").value="";$("kAddr").value=keep("kindleAddress")||"";$("kUse").checked=keep("kindleUse")!=="0";const h=S.meta.hero&&S.P[S.meta.hero+".png"]?S.meta.hero+".png":S.order[0];const c=image(S.P[h]),k=Math.min(1,200/Math.max(c.width,c.height)),t=canvas(c.width*k,c.height*k),x=ctx(t);x.imageSmoothingQuality="high";x.drawImage(c,0,0,t.width,t.height);$("kPic").src=t.toDataURL();box.showModal();$($("kAddr").value?"kCode":"kAddr").focus()};
+  $("kAddr").oninput=()=>{clear();const m=/#(\d{4})\s*$/.exec($("kAddr").value);if(m){$("kCode").value=m[1];$("kAddr").value=$("kAddr").value.replace(/\/?#\d{4}\s*$/,"")}}; // the Kindle's QR link carries the code
+  $("kCode").oninput=()=>{clear();$("kCode").value=$("kCode").value.replace(/\D/g,"")};
+  const close=()=>{if(way==="way"){if(!$("kNo").disabled){gone=true;kindle.stop();box.close()}}else box.close()};
+  $("kNo").onclick=close;box.addEventListener("cancel",e=>{e.preventDefault();close()});
+  for(const t of ["keydown","paste","drop"])box.addEventListener(t,e=>e.stopPropagation());
+  box.firstElementChild.onsubmit=async e=>{e.preventDefault();
+    if(way==="done")return box.close();if(way==="way"||busy)return;
+    if(!$("kAddr").value.trim())return wrong("Type the address shown on the Kindle.","address");
+    if(!/^\d{4}$/.test($("kCode").value))return wrong("The code is the 4 numbers under the address on the Kindle.","code");
+    clear();gone=false;busy=true;buttons();show("way","Getting the theme ready...");bar(null);let r;
+    try{const {f,z}=await theZip(),title=S.meta.name||f;
+      if(!gone){r=await kindle.send({address:$("kAddr").value,code:$("kCode").value,use:$("kUse").checked,name:f,zip:await z.arrayBuffer()},t=>{if(way!=="way")return;
+        if(t.step==="find")$("kNow").textContent="Looking for the Kindle...";
+        if(t.step==="send"){$("kNow").textContent=`Sending ${title}: ${mb(t.sent)} of ${mb(t.total)} MB`;bar(t.sent/t.total)}
+        if(t.step==="unpack"){$("kNow").textContent="It arrived. The Kindle is unpacking it...";bar(null);$("kNo").disabled=true}
+        if(t.step==="use")$("kNow").textContent="Making it the default theme..."});
+        if(r.error)wrong(r.error,r.field);else if(!r.stopped){keep("kindleAddress",$("kAddr").value.trim());keep("kindleUse",$("kUse").checked?"1":"0");
+          show("done",`${title} is on your Kindle. `+(r.used?"Tap Stop there to see it on the shelf.":"To use it, tap Stop there and choose it in the Theme library."))}}
+    }catch(e){if(!gone)wrong("Could not send it: "+e.message)}
+    busy=false;buttons()}}
 addEventListener("beforeunload",e=>{if(dirty)e.preventDefault()});
 
 // ---------- adding, replacing, renaming ----------
@@ -531,7 +599,7 @@ $("patGo").onclick=()=>{
   change("",()=>{S.T[night?"night":"day"]={src:c,id:"t"+(++ids),fade:0,bright:0}});say("New "+(night?"night":"day")+" pattern made from "+N+" pieces. Press Undo if you prefer the old one.")};
 function setTab(t){all("[data-tab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===t));for(const k of ["piece","back","theme"])$("tab-"+k).hidden=k!==t}
 all("[data-tab]").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
-function buttons(){const o=!!S.order.length&&!busy;$("save").disabled=!o||!dirty;$("zip").disabled=!o;$("undo").disabled=!past.length||busy;$("redo").disabled=!future.length||busy;$("docName").textContent=S.meta.name||folder;$("docState").textContent=dirty?"Edited":""}
+function buttons(){const o=!!S.order.length&&!busy;$("save").disabled=!o||!dirty;$("zip").disabled=$("send").disabled=!o;$("undo").disabled=!past.length||busy;$("redo").disabled=!future.length||busy;$("docName").textContent=S.meta.name||folder;$("docState").textContent=dirty?"Edited":""}
 function lists(){ // the small pictures, the cover choice and the colours
   $("list").replaceChildren(...S.order.map(n=>{const b=document.createElement("button"),i=document.createElement("img"),c=image(S.P[n]),k=Math.min(1,110/Math.max(c.width,c.height)),t=canvas(c.width*k,c.height*k),x=ctx(t);x.imageSmoothingQuality="high";x.drawImage(c,0,0,t.width,t.height);i.src=t.toDataURL();i.alt=b.title=stem(n);b.dataset.n=n;b.setAttribute("aria-pressed",n===sel);const t_=document.createElement("span");t_.textContent=stem(n);b.append(i,t_);b.onclick=()=>pick(n);return b}));
   $("tHero").replaceChildren(...S.order.map(n=>new Option(stem(n),stem(n),false,S.meta.hero===stem(n))));

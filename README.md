@@ -13,19 +13,25 @@ From the [latest release](https://github.com/EzaelAdonai/bookshelf-theme-creator
 
 The app is not signed, so Windows may say "Windows protected your PC" the first time. Press **More info**, then **Run anyway**.
 
-It works offline and your pictures stay on your computer.
+It works offline and your pictures stay on your computer. The app only sends something when you press **Send to Kindle**, and then only to your Kindle, over your own Wi-Fi.
 
 ## Start
 
 1. The app opens with an example theme, Midnight Study. Play with it, or press **Remove the example theme** to start with empty shelves.
 2. Drop your pictures onto the shelf and arrange them. To change a theme you already have, press **Open** and choose the folder with its PNG pictures.
-3. Press **Save** to keep the theme, or **Make zip** to get a file for your Kindle.
+3. Press **Save** to keep the theme, or **Send to Kindle** to put it on your shelf.
 
 When you save over an existing theme, the old versions go into a folder called `originals` inside it.
 
 ## Put it on your Kindle
 
-With Bookshelf 7 or newer, open **Online tools**, then **Browse and install theme packs**, and send it the zip from a phone or computer on the same Wi-Fi. The zip also has a note inside that explains how to do it by USB.
+With Bookshelf 7 or newer, and the Kindle on the same Wi-Fi as your PC:
+
+1. On the Kindle, open Bookshelf's menu, then **Online tools**, then **Browse and install theme packs**. It shows an address and a code.
+2. In the app, press **Send to Kindle** and type them in.
+3. When it's done, tap **Stop** on the Kindle.
+
+**Make zip** gives you a file instead, to send from a phone or copy by USB. A note inside the zip explains both.
 
 ## What it does
 
