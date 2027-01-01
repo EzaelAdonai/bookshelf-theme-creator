@@ -1,0 +1,34 @@
+{
+  "name": "bookshelf-theme-creator",
+  "productName": "Bookshelf Theme Creator",
+  "version": "1.0.0",
+  "description": "Make themes for the Bookshelf plugin of KOReader",
+  "author": "EzaelAdonai",
+  "license": "AGPL-3.0-only",
+  "repository": "github:EzaelAdonai/bookshelf-theme-creator",
+  "main": "app/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.ezaeladonai.bookshelfthemecreator",
+    "copyright": "AGPL-3.0, source on GitHub",
+    "files": ["app/main.js", "app/icon.ico", "Bookshelf Theme Creator.html", "starter.js", "LICENSE", "package.json"],
+    "electronLanguages": ["en-US"],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "win": { "icon": "app/icon.ico", "target": ["nsis", "portable"] },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "Bookshelf-Theme-Creator-Setup-${version}.${ext}" },
+    "portable": { "artifactName": "Bookshelf-Theme-Creator-Portable-${version}.${ext}" }
+  }
+}

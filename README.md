@@ -1,16 +1,31 @@
 # Bookshelf Theme Creator
 
-Make and edit themes for the [Bookshelf](https://github.com/AndyHazz/bookshelf.koplugin) plugin in KOReader, and see them on a shelf before they go on your Kindle.
+Make your own themes for the [Bookshelf](https://github.com/AndyHazz/bookshelf.koplugin) plugin in KOReader, and see them on the shelf before they go on your Kindle.
 
-It is one web page, `Shelf Preview.html`. Nothing to install, and it works offline: your pictures stay on your computer.
+![A dark green shelf with a cat, a skull and a raven among old books. A potion bottle is dropped in and resized, then the shelf is shown at night and in Kindle greys](docs/demo.gif)
+
+## Download
+
+From the [latest release](https://github.com/EzaelAdonai/bookshelf-theme-creator/releases/latest), for Windows 10 and 11 (64-bit):
+
+- **Setup** installs the app and adds it to the Start menu.
+- **Portable** is a single file that runs without installing. It takes a little longer to open.
+
+The app is not signed, so Windows may say "Windows protected your PC" the first time. Press **More info**, then **Run anyway**.
+
+It works offline and your pictures stay on your computer.
 
 ## Start
 
-1. Download `Shelf Preview.html` and double-click it. Use Chrome or Edge, so it can save straight into your theme folder. In other browsers, Save downloads the whole theme as a zip instead.
-2. Press **Open theme folder** and choose an existing Bookshelf theme: the folder with the PNG pictures in it. It needs at least one picture.
-3. Change things, then press **Save** or **Make zip**.
+1. The app opens with an example theme, Midnight Study. Play with it, or press **Remove the example theme** to start with empty shelves.
+2. Drop your pictures onto the shelf and arrange them. To change a theme you already have, press **Open** and choose the folder with its PNG pictures.
+3. Press **Save** to keep the theme, or **Make zip** to get a file for your Kindle.
 
-When you save, the old versions go into a folder called `originals` inside the theme.
+When you save over an existing theme, the old versions go into a folder called `originals` inside it.
+
+## Put it on your Kindle
+
+With Bookshelf 7 or newer, open **Online tools**, then **Browse and install theme packs**, and send it the zip from a phone or computer on the same Wi-Fi. The zip also has a note inside that explains how to do it by USB.
 
 ## What it does
 
@@ -19,17 +34,35 @@ When you save, the old versions go into a folder called `originals` inside the t
 - Adjust outline, brightness and contrast.
 - Set day and night backgrounds, or make a pattern from your pieces.
 - Change the shelf, the theme's name and its colours.
-- Preview in day or night, in Kindle greys or colour.
+- Preview the home page or full shelves, in day or night, in colour or Kindle greys.
 
 ## Good to know
 
-- The preview follows the plugin's spacing at the Paperwhite's 1264 x 1680 screen size. The plugin itself picks which pieces appear on each page.
-- Use plain English letters in file names. Bookshelf can refuse a whole zip if one name has other characters.
-- This is an early version, tested in Chrome only.
-- No themes or artwork are included.
+- The preview is drawn the way the plugin draws it, at the Paperwhite's 1264 x 1680 screen size. The plugin itself picks which pieces appear on each page.
+- Pieces that are SVG drawings stay in the theme, but can't be shown or changed here.
+- Names in the zip are changed to plain English letters, because Bookshelf can refuse a whole zip over one other letter.
+- This is a first version. Themes have not been tried on every Kindle.
 
-This is not an official part of Bookshelf or KOReader.
+## Run it from the source
+
+The whole app is one page, `Bookshelf Theme Creator.html`, with the example theme in `starter.js` next to it. On Mac and Linux, download the source and open the page in Chrome or Edge.
+
+To run or build the Windows app, install [Node.js](https://nodejs.org), then:
+
+```
+npm install
+npm start
+npm run build
+```
+
+The finished files go into `dist`.
+
+## Credits
+
+The shelf in the preview follows the code of [Bookshelf](https://github.com/AndyHazz/bookshelf.koplugin) by AndyHazz, rewritten in JavaScript from version 7.0.2, and uses its oak shelf and shadow pictures. This app is not an official part of Bookshelf or KOReader.
+
+The example theme's pictures were made for this app with the help of an AI image model.
 
 ## Licence
 
-[MIT](LICENSE): free to use, change and share.
+[AGPL-3.0](LICENSE), the same as Bookshelf: free to use, change and share, as long as your version stays open too.
