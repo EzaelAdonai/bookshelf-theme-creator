@@ -56,7 +56,7 @@ With Bookshelf 7 or newer, and the Kindle on the same Wi-Fi as your PC:
 - The preview is drawn the way the plugin draws it, at the Paperwhite's 1264 x 1680 screen size. The plugin itself picks which pieces appear on each page.
 - Pieces that are SVG drawings stay in the theme, but can't be shown or changed here.
 - Names in the zip are changed to plain English letters, because Bookshelf can refuse a whole zip over one other letter.
-- This is a first version. Themes have not been tried on every Kindle.
+- Themes have not been tried on every Kindle.
 
 ## Run it from the source
 
