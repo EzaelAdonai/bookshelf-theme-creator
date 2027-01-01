@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shelf Preview</title>
+<style>
+:root{--ink:#2a0f18;--soft:#7d5661;--paper:#fbf1ee;--line:#dcbcc2;--red:#a8122f;--wall:#ecd0d3}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font:16px/1.4 Bahnschrift,"Segoe UI",sans-serif;color:var(--ink);background:var(--wall);display:grid;grid-template-columns:minmax(0,1fr) 400px}
+main{display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px;min-width:0;height:100vh}
+.bar{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;justify-content:center}
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%;padding:10px}
+.stage.zoom{overflow:auto;align-items:flex-start;justify-content:safe center}
+.stage.zoom canvas{max-width:none;max-height:none;width:1000px}
+canvas{max-width:100%;max-height:100%;border-radius:6px}
+#c{box-shadow:0 0 0 10px #1d1216;touch-action:none}
+#pc{touch-action:none;background:repeating-conic-gradient(#fff 0 25%,#e9dfdc 0 50%) 0 0/24px 24px;box-shadow:0 0 0 1px var(--line)}
+aside{background:var(--paper);border-left:1px solid var(--line);height:100vh;display:flex;flex-direction:column;min-height:0}
+#top{padding:16px 20px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.panel{padding:16px 20px 28px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:16px}
+h2{font-size:18px;margin:0;font-weight:700}
+p{margin:0}
+.soft{color:var(--soft);font-size:14px}
+#msg{min-height:2.8em;font-size:14px}
+button,select,input[type=text],textarea{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px 12px}
+button,select{cursor:pointer}
+input[type=text],textarea{width:100%}
+textarea{resize:vertical;min-height:72px}
+button:hover:not(:disabled){border-color:var(--red)}
+:is(button,select,input,textarea,canvas,summary):focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+.bar button{white-space:nowrap}
+.pair{display:flex}
+.pair button{border-radius:0;margin-left:-1px;flex:1}
+.pair button:first-child{border-radius:6px 0 0 6px;margin:0}
+.pair button:last-child{border-radius:0 6px 6px 0}
+.pair [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.f{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.f input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--red);margin:4px 0}
+.f output{color:var(--soft)}
+.check{display:flex;gap:10px;align-items:center}
+.check input{width:20px;height:20px;accent-color:var(--red);flex:none}
+.group{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:16px}
+.list{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.list button{padding:4px;height:62px}
+.list [aria-pressed=true]{border:3px solid var(--red);padding:2px}
+.list img{width:100%;height:100%;object-fit:contain;display:block}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.cols{display:grid;grid-template-columns:1fr 48px 48px;gap:6px 10px;align-items:center;margin-top:10px}
+.cols input,.colour{width:48px;height:30px;padding:2px;border:1px solid var(--line);border-radius:6px;background:#fff}
+summary{cursor:pointer;font-weight:700}
+body.drop{outline:8px dashed var(--red);outline-offset:-8px}
+@media(max-width:900px){body{display:block}main{height:75vh}aside{height:auto;border-left:0}}
+</style>
+</head>
+<body>
+<main>
+  <div class="bar" id="shelfBar">
+    <div class="pair" role="group" aria-label="Page"><button id="prev">Back</button><button id="pg" disabled>Page 1</button><button id="next">Next</button></div>
+    <div class="pair" role="group" aria-label="Light"><button data-night="0" aria-pressed="true">Day</button><button data-night="1" aria-pressed="false">Night</button></div>
+    <div class="pair" role="group" aria-label="Colour"><button data-grey="1" aria-pressed="true">Kindle greys</button><button data-grey="0" aria-pressed="false">Colour</button></div>
+    <button id="shuffle">Shuffle</button><button id="zoom" aria-pressed="false">Zoom in</button>
+  </div>
+  <div class="bar" id="picBar" hidden>
+    <button class="main" id="picDone">Back to the shelf</button>
+    <div class="pair" role="group" aria-label="Tool"><button data-tool="spot" aria-pressed="true">Remove a patch</button><button data-tool="erase" aria-pressed="false">Eraser</button><button data-tool="back" aria-pressed="false">Put back</button></div>
+    <label class="check">Brush size <input type="range" id="brush" min="4" max="120" value="30" style="width:130px"></label>
+  </div>
+  <div class="stage" id="stage"><canvas id="c" width="1264" height="1680" tabindex="0" aria-label="Preview of the bookshelf. Arrow keys move the chosen piece, plus and minus change its size."></canvas><canvas id="pc" hidden aria-label="The picture being cleaned up"></canvas></div>
+  <p class="soft" id="hint">Drag a piece up or down to move it. Drag its red square to resize it.</p>
+</main>
+<aside>
+  <div id="top">
+    <div class="btns"><button class="main" id="open">Open theme folder</button><button id="last" hidden>Open last folder</button></div>
+    <div class="btns"><button class="main" id="save" disabled>Save</button><button id="zip" disabled>Make zip</button><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button></div>
+    <p id="msg" role="status">Choose the folder that has your pictures and ornaments.json in it.</p>
+    <div class="pair" role="group" aria-label="What to change"><button data-tab="piece" aria-pressed="true">Pieces</button><button data-tab="back" aria-pressed="false">Background</button><button data-tab="theme" aria-pressed="false">Theme</button></div>
+  </div>
+
+  <div class="panel" id="tab-piece">
+    <div class="btns"><button id="add" class="needs" disabled>Add a picture</button></div>
+    <div class="list" id="list"></div>
+    <section class="group" id="edit" hidden style="gap:16px">
+      <label>Name<input type="text" id="name" maxlength="60"></label>
+      <div class="pair" role="group" aria-label="Position"><button data-mode="stand">Stands</button><button data-mode="sit">Sits on edge</button><button data-mode="hang">Hangs</button></div>
+      <label class="f"><span>Size</span><output id="oScale"></output><input type="range" id="scale" min="3" max="28" step="0.25"></label>
+      <label class="f"><span id="lLift"></span><output id="oLift"></output><input type="range" id="lift" step="0.005"></label>
+      <p class="soft" id="legs" hidden>The feet will cover the tops of the books on the shelf below.</p>
+      <label class="f"><span>Space at the sides</span><output id="oPad"></output><input type="range" id="pad" min="-0.15" max="0.2" step="0.005"></label>
+      <label class="f"><span>Flip</span><select id="mirror"><option value="off">Never</option><option value="alternate">Every other time</option><option value="always">Always</option></select></label>
+      <div class="group">
+        <h2>Picture</h2>
+        <label class="f"><span>Dark outline</span><output id="oOutline"></output><input type="range" id="outline" min="0" max="3" step="0.1"></label>
+        <label class="f"><span>Brightness</span><output id="oBright"></output><input type="range" id="bright" min="-1" max="1" step="0.05"></label>
+        <label class="f"><span>Contrast</span><output id="oContrast"></output><input type="range" id="contrast" min="-0.5" max="1" step="0.05"></label>
+        <label class="f"><span>Remove a plain background</span><output id="oBg"></output><input type="range" id="bg" min="0" max="100" step="1"></label>
+        <label class="check"><input type="checkbox" id="invert"> Swap light and dark at night</label>
+        <div class="btns"><button id="clean">Clean up by hand</button><button id="replace">Replace picture</button></div>
+      </div>
+      <div class="group"><div class="btns"><button id="reset">Undo changes to this piece</button><button id="dup">Duplicate</button><button id="del">Delete</button></div></div>
+    </section>
+  </div>
+
+  <div class="panel" id="tab-back" hidden>
+    <section style="display:flex;flex-direction:column;gap:12px">
+      <h2 id="wallTitle">Day background</h2>
+      <p class="soft">Use the Day and Night buttons above the shelf to choose which one you are changing.</p>
+      <label class="f"><span>Fade</span><output id="oFade"></output><input type="range" id="fade" min="0" max="1" step="0.02"></label>
+      <label class="f"><span>Brightness</span><output id="oWall"></output><input type="range" id="wallB" min="-1" max="1" step="0.05"></label>
+      <div class="btns"><button id="wallPic" class="needs" disabled>Use my own picture</button><button id="wallCopy" class="needs" disabled></button></div>
+    </section>
+    <section class="group">
+      <h2>Pattern from your pieces</h2>
+      <p class="soft">Draws a soft pattern with a little version of each piece on your shelves.</p>
+      <label class="f"><span>Background colour</span><input type="color" class="colour" id="patC" value="#ecd0d3"></label>
+      <label class="f"><span>Pattern strength</span><output id="oPatS"></output><input type="range" id="patS" min="0.2" max="2" step="0.1" value="1"></label>
+      <label class="f"><span>Pattern size</span><output id="oPatZ"></output><input type="range" id="patZ" min="0.6" max="1.8" step="0.1" value="1"></label>
+      <label class="check"><input type="checkbox" id="patF" checked> Leave out framed pictures</label>
+      <div class="btns"><button id="patGo" class="needs" disabled>Make the pattern</button></div>
+    </section>
+    <section class="group">
+      <h2>Shelf</h2>
+      <label class="f"><span>Brightness</span><output id="oPlank"></output><input type="range" id="plankB" min="-1" max="1" step="0.05"></label>
+      <div class="btns"><button id="plankPic" class="needs" disabled>Use my own shelf picture</button></div>
+      <p class="soft">A shelf picture is 960 x 360 and transparent, in three equal strips: the top one empty, the shelf in the middle, and whatever hangs under it (like the lace) at the bottom.</p>
+    </section>
+  </div>
+
+  <div class="panel" id="tab-theme" hidden>
+    <label>Theme name<input type="text" id="tName" maxlength="60"></label>
+    <label>Description<textarea id="tDesc" maxlength="300"></textarea></label>
+    <label class="f"><span>Piece shown on the theme's card</span><select id="tHero"></select></label>
+    <details class="group"><summary>Colours of the text and panels</summary><p class="soft" style="margin-top:8px">These show on the Kindle, not in this preview. Left is day, right is night.</p><div class="cols" id="cols"></div></details>
+    <p class="soft">The shelf follows the plugin's own spacing, but the plugin picks which pieces appear on each page. Shuffle shows other mixes.</p>
+  </div>
+</aside>
+<input type="file" id="fDir" webkitdirectory hidden>
+<input type="file" id="fPic" accept="image/*" multiple hidden>
+<input type="file" id="fOne" accept="image/*" hidden>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), all=q=>[...document.querySelectorAll(q)];
+const cv=$("c"), g=cv.getContext("2d",{willReadFrequently:true}), pc=$("pc"), pg=pc.getContext("2d");
+// the plugin's proportions on a Paperwhite, in pixels; CM = centimetres at scale 1
+const W=1264,H=1680,RH=520,U=10,FACE=14,FOOT=8,STAND=498,SURF=73,PLANK=87,TOP=46,HCM=28.4,CM=HCM*.8,INK="#1a0a0f";
+const TITLES=["Fourth Wing","Twisted Love","The Hating Game","Icebreaker","The Love Hypothesis","Book Lovers","Wildfire","Haunting Adeline","Iron Flame","Credence","Birthday Girl","The Deal","Lights Out","Leather & Lark","Priest","Neon Gods","Electric Idol","Den of Vipers","Serpent & Dove","Ruthless Vows","Divine Rivals","Powerless","Quicksilver","Beach Read","Punk 57","Hooked","Scarred","Twisted Hate","King of Wrath","Corrupt","The Long Game","Hideaway","Ugly Love","Verity","Bully","Gild"];
+const COLS=[[120,20,40],[240,220,214],[40,20,26],[196,90,110],[214,170,176],[60,56,72]];
+const E0=()=>({bg:0,spots:[],strokes:[],outline:0,bright:0,contrast:0});
+const blank=()=>({order:[],P:{},T:{},meta:{},colours:{}});
+let dir=null,folder="Theme",files=new Map(),disk=new Map(),opened={},raw={},S=blank();
+let past=[],future=[],lastTag="",lastT=0,ids=0;
+let sel=null,page=0,seed=0,night=false,grey=true,hits=[],dirty=false,view="shelf",tool="spot",busy=false;
+const say=t=>$("msg").textContent=t, clone=o=>JSON.parse(JSON.stringify(o)), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), r3=v=>Math.round(v*1000)/1000;
+const stem=n=>n.replace(/\.png$/i,""), num=(s,k,d)=>typeof s[k]==="number"?s[k]:d;
+const canvas=(w,h)=>{const c=document.createElement("canvas");c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+const ctx=c=>c.getContext("2d",{willReadFrequently:true});
+const rng=s=>()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
+const toBlob=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("the picture could not be written")),"image/png"));
+async function decode(file,max=1e9){const u=URL.createObjectURL(file);try{const i=new Image();i.src=u;await i.decode();const w=i.naturalWidth||800,h=i.naturalHeight||800,k=Math.min(1,max/Math.max(w,h)),c=canvas(w*k,h*k),x=ctx(c);x.imageSmoothingQuality="high";x.drawImage(i,0,0,c.width,c.height);return c}finally{URL.revokeObjectURL(u)}}
+
+// ---------- history: every change goes through change() ----------
+const snap=()=>({order:[...S.order],P:Object.fromEntries(Object.entries(S.P).map(([n,p])=>[n,{...p,s:clone(p.s),e:clone(p.e)}])),T:Object.fromEntries(Object.entries(S.T).map(([k,t])=>[k,{...t}])),meta:clone(S.meta),colours:clone(S.colours)});
+function mark(tag=""){const now=Date.now();if(!(tag&&tag===lastTag&&now-lastT<900)){past.push(snap());if(past.length>80)past.shift();future=[]}lastTag=tag;lastT=now;dirty=true}
+function change(tag,fn){mark(tag);fn();refresh()}
+function step(from,to){if(!from.length)return;to.push(snap());S=from.pop();lastTag="";dirty=true;if(sel&&!S.P[sel])sel=null;if(!sel&&view==="picture")setView("shelf");page=Math.min(page,pages()-1);refresh(true)}
+$("undo").onclick=()=>step(past,future);$("redo").onclick=()=>step(future,past);
+
+// ---------- pictures: cut-out, outline, brightness ----------
+const memo=new Map();
+function keep(k,f){if(memo.has(k)){const v=memo.get(k);memo.delete(k);memo.set(k,v);return v}const v=f();memo.set(k,v);if(memo.size>120)memo.delete(memo.keys().next().value);return v}
+const cutting=e=>e.bg>0||e.spots.length||e.strokes.length;
+const plain=e=>!cutting(e)&&!e.outline&&!e.bright&&!e.contrast;
+const key=p=>p.id+"|"+(plain(p.e)?"":JSON.stringify(p.e)+(p.e.outline?num(p.s,"scale",1):""));
+function flood(d,w,h,gone,seeds,tol){
+  const ref=new Int32Array(w*h).fill(-1),q=[];const near=Math.max(6,tol*.6);
+  const diff=(a,b)=>Math.max(Math.abs(d[a*4]-d[b*4]),Math.abs(d[a*4+1]-d[b*4+1]),Math.abs(d[a*4+2]-d[b*4+2]));
+  for(const i of seeds)if(ref[i]<0){ref[i]=i;q.push(i)}
+  for(let k=0;k<q.length;k++){const i=q[k],x=i%w,y=(i/w)|0;gone[i]=1;
+    for(const j of [x?i-1:-1,x<w-1?i+1:-1,y?i-w:-1,y<h-1?i+w:-1]){if(j<0||ref[j]>=0)continue;
+      if(d[j*4+3]<40){ref[j]=ref[i];q.push(j)}else if(diff(j,ref[i])<=tol&&(d[i*4+3]<40||diff(j,i)<=near)){ref[j]=ref[i];q.push(j)}}}
+}
+function specks(d,w,h,gone){ // loose crumbs of background, under 1% of the biggest part
+  const id=new Int32Array(w*h),size=[0],q=[];
+  for(let i=0;i<w*h;i++){if(id[i]||gone[i]||d[i*4+3]<40)continue;const n=size.length;size.push(0);id[i]=n;q.length=0;q.push(i);
+    for(let k=0;k<q.length;k++){const a=q[k],x=a%w;size[n]++;for(const j of [x?a-1:-1,x<w-1?a+1:-1,a-w,a+w])if(j>=0&&j<w*h&&!id[j]&&!gone[j]&&d[j*4+3]>=40){id[j]=n;q.push(j)}}}
+  const big=size.reduce((a,b)=>Math.max(a,b),0)*.01;for(let i=0;i<w*h;i++)if(id[i]&&size[id[i]]<big)gone[i]=1}
+function floods(p){ // the picture with its background and patches removed, same size as the original
+  return keep("f"+p.id+p.e.bg+JSON.stringify(p.e.spots),()=>{
+    const c=canvas(p.src.width,p.src.height),x=ctx(c),w=c.width,h=c.height;x.drawImage(p.src,0,0);if(!p.e.bg&&!p.e.spots.length)return c;
+    const im=x.getImageData(0,0,w,h),d=im.data,gone=new Uint8Array(w*h);
+    if(p.e.bg){const b=[];for(let i=0;i<w;i++)b.push(i,(h-1)*w+i);for(let i=1;i<h-1;i++)b.push(i*w,i*w+w-1);flood(d,w,h,gone,b,p.e.bg)}
+    for(const s of p.e.spots)flood(d,w,h,gone,[clamp(Math.round(s.y),0,h-1)*w+clamp(Math.round(s.x),0,w-1)],s.t);
+    if(p.e.bg)specks(d,w,h,gone);
+    let ring=gone;for(const a of [0,.5]){const next=ring.slice();for(let y=0;y<h;y++)for(let q=0;q<w;q++){const i=y*w+q;if(!ring[i]&&((q&&ring[i-1])||(q<w-1&&ring[i+1])||(y&&ring[i-w])||(y<h-1&&ring[i+w]))){next[i]=1;d[i*4+3]*=a}}ring=next}
+    for(let i=0;i<gone.length;i++)if(gone[i])d[i*4+3]=0;
+    x.putImageData(im,0,0);return c})
+}
+function trace(x,s){x.lineCap=x.lineJoin="round";x.lineWidth=s.r*2;x.beginPath();x.moveTo(s.pts[0][0],s.pts[0][1]);for(const q of s.pts)x.lineTo(q[0]+.01,q[1]);x.stroke()}
+function cutout(p){
+  const c=canvas(p.src.width,p.src.height),x=ctx(c);x.drawImage(floods(p),0,0);
+  for(const s of p.e.strokes){if(s.m==="erase"){x.globalCompositeOperation="destination-out";trace(x,s)}else{const m=canvas(c.width,c.height),y=ctx(m);trace(y,s);y.globalCompositeOperation="source-in";y.drawImage(p.src,0,0);x.globalCompositeOperation="source-over";x.drawImage(m,0,0)}x.globalCompositeOperation="source-over"}
+  return c}
+function bounds(c){const w=c.width,h=c.height,d=ctx(c).getImageData(0,0,w,h).data;let l=w,r=-1,t=h,b=-1,clear=0;for(let y=0,k=3;y<h;y++)for(let x=0;x<w;x++,k+=4){if(d[k]>40){if(x<l)l=x;if(x>r)r=x;if(y<t)t=y;b=y}else clear++}return{l,t,w:r-l+1,h:b-t+1,clear:clear/(w*h)}}
+function tone(c,bright,contrast){if(!bright&&!contrast)return c;const x=ctx(c),im=x.getImageData(0,0,c.width,c.height),d=im.data,lut=new Uint8ClampedArray(256),gm=2**-bright;for(let i=0;i<256;i++)lut[i]=(((i/255)**gm-.5)*(1+contrast)+.5)*255;for(let i=0;i<d.length;i+=4){d[i]=lut[d[i]];d[i+1]=lut[d[i+1]];d[i+2]=lut[d[i+2]]}x.putImageData(im,0,0);return c}
+function image(p){
+  if(plain(p.e))return p.src;
+  return keep("i"+key(p),()=>{
+    const cut=cutting(p.e)?cutout(p):p.src,b=cutting(p.e)?bounds(cut):{l:0,t:0,w:cut.width,h:cut.height};
+    if(b.h<1||b.w<1)return canvas(1,1);
+    const z=Math.min(1,900/b.h),w=Math.max(1,Math.round(b.w*z)),h=Math.max(1,Math.round(b.h*z));
+    const a=canvas(w,h),x=ctx(a);x.imageSmoothingQuality="high";x.drawImage(cut,b.l,b.t,b.w,b.h,0,0,w,h);tone(a,p.e.bright,p.e.contrast);
+    if(!p.e.outline)return a;
+    const m=Math.max(1,p.e.outline/10*h/(num(p.s,"scale",1)*CM)),k=Math.ceil(m),o=canvas(w+2*k,h+2*k),y=ctx(o),q=canvas(w,h),v=ctx(q);
+    v.drawImage(a,0,0);v.globalCompositeOperation="source-in";v.fillStyle=INK;v.fillRect(0,0,w,h);
+    for(let i=0;i<40;i++)y.drawImage(q,k+Math.cos(i*Math.PI/20)*m,k+Math.sin(i*Math.PI/20)*m);y.drawImage(a,k,k);return o})
+}
+function wall(t){ // a background: filled to the Kindle's screen, faded and brightened
+  if(!t)return null;if(t.src.width===W&&t.src.height===H&&!t.fade&&!t.bright)return t.src;
+  return keep("w"+t.id+t.fade+","+t.bright,()=>{const c=canvas(W,H),x=ctx(c),k=Math.max(W/t.src.width,H/t.src.height);x.fillStyle="#fff";x.fillRect(0,0,W,H);x.imageSmoothingQuality="high";x.drawImage(t.src,(W-t.src.width*k)/2,(H-t.src.height*k)/2,t.src.width*k,t.src.height*k);
+    if(t.fade){const d=x.getImageData(0,0,W,H).data,s=[0,0,0];let n=0;for(let i=0;i<d.length;i+=64){s[0]+=d[i];s[1]+=d[i+1];s[2]+=d[i+2];n++}x.globalAlpha=t.fade;x.fillStyle=`rgb(${s.map(v=>Math.round(v/n))})`;x.fillRect(0,0,W,H);x.globalAlpha=1}return tone(c,t.bright,0)})
+}
+function shelfPic(t){if(!t)return null;return t.bright?keep("p"+t.id+t.bright,()=>{const c=canvas(t.src.width,t.src.height);ctx(c).drawImage(t.src,0,0);return tone(c,t.bright,0)}):t.src}
+
+// ---------- opening ----------
+const db=f=>new Promise((ok,no)=>{const r=indexedDB.open("shelf-preview",1);r.onupgradeneeded=()=>r.result.createObjectStore("k");r.onerror=()=>no(r.error);r.onsuccess=()=>{const q=f(r.result.transaction("k","readwrite").objectStore("k"));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}});
+async function walk(h,path="",out=[]){for await(const [n,e] of h.entries()){if(e.kind==="file")out.push([path+n,await e.getFile()]);else if(!path&&n==="theme")await walk(e,"theme/",out)}return out}
+async function openDir(h){if(await load(await walk(h),h,h.name))db(s=>s.put(h,"last")).catch(()=>{})}
+async function load(list_,h,name){
+  const m=new Map(await Promise.all(list_.map(async([n,f])=>[n,new Blob([await f.arrayBuffer()],{type:f.type})]))),names=[...m.keys()].filter(n=>/^[^/]+\.png$/i.test(n)).sort((a,b)=>a.localeCompare(b));
+  if(!names.length){say("There are no pictures in that folder. Choose the theme's own folder, the one with the PNG pictures in it.");return false}
+  const js={};for(const [k,f] of [["orn","ornaments.json"],["meta","theme/theme.json"],["colours","theme/colours.json"]]){js[k]={};if(m.has(f)){try{js[k]=JSON.parse(await m.get(f).text())}catch(e){say(f+" has a typing mistake, often a missing comma, so nothing was opened. "+e.message);return false}}}
+  const s=blank(),bad=[],dk=new Map();
+  await Promise.all(names.map(async n=>{try{const p={src:await decode(m.get(n)),id:"a"+(++ids),raw:m.get(n),s:clone(js.orn[n]||{}),e:E0()};s.P[n]=p;dk.set(n,key(p))}catch(e){bad.push(n)}}));
+  s.order=names.filter(n=>s.P[n]);s.meta=js.meta;s.colours=js.colours;
+  for(const [k,re] of [["day",/^theme\/wallpaper\.(png|jpe?g|webp)$/i],["night",/^theme\/wallpaper\.dark\.(png|jpe?g|webp)$/i],["plank",/^theme\/plank\.middle\.png$/i]]){const f=[...m.keys()].find(n=>re.test(n));if(f)try{const t={src:await decode(m.get(f)),id:"t"+(++ids),fade:0,bright:0};s.T[k]=t;dk.set(k,[f,tkey(t)])}catch(e){bad.push(f)}}
+  S=s;files=m;disk=dk;raw=js;opened=snap();dir=h||null;folder=name||"Theme";past=[];future=[];lastTag="";dirty=false;page=0;sel=null;seed=0;all(".needs").forEach(b=>b.disabled=false);setView("shelf");refresh(true);
+  say(S.order.length+" pieces opened. Click one on the shelf to change it."+(bad.length?" Could not read: "+bad.join(", ")+".":""));return true}
+const tkey=t=>t.id+"|"+t.fade+"|"+t.bright;
+const sure=()=>!dirty||confirm("You have changes that are not saved. Open a folder anyway?");
+$("open").onclick=async()=>{if(!sure())return;
+  if(window.showDirectoryPicker){let h;try{h=await showDirectoryPicker({mode:"readwrite"})}catch(e){if(e.name!=="AbortError")$("fDir").click();return}await openDir(h)}else $("fDir").click()};
+$("last").onclick=async()=>{if(!sure())return;try{const h=await db(s=>s.get("last"));if(h.requestPermission&&await h.requestPermission({mode:"readwrite"})!=="granted"){say("The browser was not allowed to open the folder.");return}await openDir(h)}catch(e){say("That folder could not be found. Use Open theme folder instead.")}};
+$("fDir").onchange=async e=>{const l=[...e.target.files],f=l.map(x=>[x.webkitRelativePath.split("/").slice(1).join("/"),x]).filter(([n])=>/^(theme\/)?[^/]+$/.test(n)),n=l[0]&&l[0].webkitRelativePath.split("/")[0];e.target.value="";if(l.length)await load(f,null,n)};
+if(window.showDirectoryPicker)db(s=>s.get("last")).then(h=>{if(h){$("last").hidden=false;$("last").textContent="Open "+h.name}}).catch(()=>{});
+
+// ---------- saving ----------
+const text=o=>new Blob([JSON.stringify(o,null,2)],{type:"application/json"}), same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+async function assemble(){ // every file of the finished theme; untouched files stay exactly as they were
+  const out=new Map(files),orn=clone(raw.orn);
+  for(const n of disk.keys())if(/\.png$/i.test(n)&&!S.P[n]){out.delete(n);delete orn[n]}
+  for(const n of S.order){const p=S.P[n];if(disk.get(n)!==key(p))out.set(n,plain(p.e)&&p.raw?p.raw:await toBlob(image(p)));if(Object.keys(p.s).length)orn[n]=p.s;else delete orn[n]}
+  for(const [k,f] of [["day","theme/wallpaper.png"],["night","theme/wallpaper.dark.png"],["plank","theme/plank.middle.png"]]){const t=S.T[k],d=disk.get(k);if(!t||(d&&d[1]===tkey(t)))continue;if(d)out.delete(d[0]);out.set(f,await toBlob(k==="plank"?shelfPic(t):wall(t)))}
+  if(!same(orn,raw.orn))out.set("ornaments.json",text(orn));
+  if(!same(S.meta,raw.meta))out.set("theme/theme.json",text(S.meta));
+  if(!same(S.colours,raw.colours))out.set("theme/colours.json",text(S.colours));
+  return{out,orn}}
+async function write(d,name,data){const w=await(await d.getFileHandle(name,{create:true})).createWritable();await w.write(data);await w.close()}
+async function backup(path){ // the old version goes to "originals" before anything is replaced or removed
+  const f=files.get(path);if(!f)return;const o=await dir.getDirectoryHandle("originals",{create:true}),b=path.replace("theme/","theme - "),dot=b.lastIndexOf(".");
+  for(let i=1;;i++){const n=i===1?b:b.slice(0,dot)+" ("+i+")"+b.slice(dot);let old;try{old=await(await o.getFileHandle(n)).getFile()}catch(e){await write(o,n,f);return}
+    if(old.size===f.size){const [x,y]=(await Promise.all([old.arrayBuffer(),f.arrayBuffer()])).map(z=>new Uint8Array(z));if(x.every((v,k)=>v===y[k]))return}}}
+async function save(){
+  if(!S.order.length||busy)return;
+  if(!dir)return makeZip(true);
+  busy=true;buttons();say("Saving...");
+  try{
+    const now=snap(),{out,orn}=await assemble(),put=[...out].filter(([p,b])=>files.get(p)!==b),gone=[...files.keys()].filter(p=>!out.has(p));
+    for(const [p] of put)await backup(p);for(const p of gone)await backup(p);
+    const at=async p=>p.startsWith("theme/")?[await dir.getDirectoryHandle("theme",{create:true}),p.slice(6)]:[dir,p];
+    const lower=new Set([...out.keys()].map(p=>p.toLowerCase()));
+    for(const p of gone){if(lower.has(p.toLowerCase())){const [d,n]=await at(p);await d.removeEntry(n)}}
+    for(const [p] of put){const [d,n]=await at(p);await write(d,n,out.get(p))}
+    for(const p of gone){if(!lower.has(p.toLowerCase())){const [d,n]=await at(p);await d.removeEntry(n)}}
+    files=out;raw={orn:clone(orn),meta:clone(now.meta),colours:clone(now.colours)};opened=now;
+    disk=new Map(now.order.map(n=>[n,key(now.P[n])]));for(const [k,f] of [["day","theme/wallpaper.png"],["night","theme/wallpaper.dark.png"],["plank","theme/plank.middle.png"]])if(now.T[k])disk.set(k,[out.has(f)?f:[...out.keys()].find(n=>n.startsWith(f.replace(/png$/,""))),tkey(now.T[k])]);
+    dirty=false;say(put.length+gone.length?"Saved. The old versions are in the folder called originals.":"Nothing had changed.");
+  }catch(e){say("Could not save: "+e.message)}
+  busy=false;buttons()}
+$("save").onclick=save;
+const CRC=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0}return t})();
+function crc(b){let c=~0;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return ~c>>>0}
+async function zipBlob(entries){const enc=new TextEncoder(),parts=[],central=[],d=new Date(),time=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1,date=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate();let at=0,size=0;
+  for(const [path,blob] of entries){const name=enc.encode(path),data=new Uint8Array(await blob.arrayBuffer()),head=(n,sig)=>{const v=new DataView(new ArrayBuffer(n));v.setUint32(0,sig,true);return v},body=(v,o)=>{v.setUint16(o,20,true);v.setUint16(o+2,0x800,true);v.setUint16(o+6,time,true);v.setUint16(o+8,date,true);v.setUint32(o+10,crc(data),true);v.setUint32(o+14,data.length,true);v.setUint32(o+18,data.length,true);v.setUint16(o+22,name.length,true)};
+    const l=head(30,0x04034b50);body(l,4);const c=head(46,0x02014b50);c.setUint16(4,20,true);body(c,6);c.setUint32(42,at,true);parts.push(l,name,data);central.push(c,name);at+=30+name.length+data.length;size+=46+name.length}
+  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,entries.length,true);e.setUint16(10,entries.length,true);e.setUint32(12,size,true);e.setUint32(16,at,true);return new Blob([...parts,...central,e],{type:"application/zip"})}
+function howTo(){return `${folder.toUpperCase()} - a theme for the Bookshelf plugin in KOReader\r\n\r\nYou need KOReader with an up-to-date Bookshelf plugin.\r\n\r\n1. Unzip this file on a computer.\r\n2. Connect the Kindle by USB.\r\n3. Copy the whole "${folder}" folder into this folder on the Kindle:\r\n\r\n      koreader/icons/bookshelf.ornaments/\r\n\r\n   If "icons" or "bookshelf.ornaments" is not there, create it.\r\n4. Unplug the Kindle and restart KOReader.\r\n5. In Bookshelf, open the Theme library and choose "${S.meta.name||folder}".\r\n\r\nTo move or resize a piece, long-press it on the shelf.\r\n`}
+async function makeZip(instead){
+  if(busy)return;busy=true;buttons();
+  try{const {out}=await assemble(),z=await zipBlob([["How to install.txt",new Blob([howTo()])],...[...out].filter(([p])=>!/^(thumbs\.db|desktop\.ini|\.ds_store)$/i.test(p)).map(([p,b])=>[folder+"/"+p,b])]),a=document.createElement("a");
+    a.href=URL.createObjectURL(z);a.download=folder+".zip";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    if(instead===true){dirty=false;say("This browser can't save into the folder, so the whole theme went to your Downloads as a zip. Unzip it over the old folder.")}else say("The zip is in your Downloads, ready for the Kindle."+(dirty?" It includes your changes, but the folder itself is not saved yet.":""))
+  }catch(e){say("Could not make the zip: "+e.message)}busy=false;buttons()}
+$("zip").onclick=()=>makeZip(false);
+addEventListener("beforeunload",e=>{if(dirty)e.preventDefault()});
+
+// ---------- adding, replacing, renaming ----------
+const clean=n=>n.replace(/[\\/:*?"<>|\x00-\x1f]/g," ").replace(/\s+/g," ").replace(/^[. ]+|[. ]+$/g,"").replace(/\.(invert|png)$/i,"").trim()||"Piece";
+function free(base,except){const used=new Set(S.order.filter(n=>n!==except).map(n=>n.toLowerCase()));let n=base+".png",i=2;while(used.has(n.toLowerCase()))n=base+" "+(i++)+".png";return n}
+async function fresh(file){ // a new picture: trimmed, and with a plain background taken off
+  let c;try{c=await decode(file,1400)}catch(e){say("Could not read "+file.name+". Save it as a PNG or JPG and try again.");return null}
+  const b=bounds(c);if(b.w<1||b.h<1){say(file.name+" is completely empty.");return null}
+  let t=canvas(b.w,b.h);ctx(t).drawImage(c,-b.l,-b.t);const e=E0(),solid=b.clear<.02;
+  if(solid){e.bg=24;const k=bounds(cutout({src:t,id:"n"+(++ids),e})),m=Math.round(t.height*.03)+4; // keep a little background around the figure, so it can still be told apart
+    if(k.w>8&&k.h>8){const l=Math.max(0,k.l-m),u=Math.max(0,k.t-m),q=canvas(Math.min(t.width,k.l+k.w+m)-l,Math.min(t.height,k.t+k.h+m)-u);ctx(q).drawImage(t,-l,-u);t=q}}
+  e.outline=.8;return{src:t,id:"a"+(++ids),raw:null,e,solid}}
+const told=(n,p)=>say(n+(p.solid?" added, and its plain background was removed. If some is left, use Clean up by hand.":" added at 12 cm. Change it with the sliders or on the shelf."));
+async function addPic(file){
+  if(!S.order.length){say("Open the theme folder first, then add pictures.");return}
+  const f=await fresh(file);if(!f)return;const n=free(clean(file.name.replace(/\.\w+$/,"")));
+  mark();S.P[n]={src:f.src,id:f.id,raw:null,e:f.e,s:{scale:.53,pad:-.01}};S.order.push(n);pick(n);told(stem(n),f)}
+$("add").onclick=()=>$("fPic").click();
+$("fPic").onchange=async e=>{const f=[...e.target.files];e.target.value="";for(const x of f)await addPic(x)};
+let one=null;const ask=f=>{one=f;$("fOne").click()};
+$("fOne").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f&&one)await one(f)};
+$("replace").onclick=()=>ask(async file=>{const n=sel,f=await fresh(file);if(!f||!S.P[n])return;change("",()=>Object.assign(S.P[n],{src:f.src,id:f.id,raw:null,e:f.e}));refresh(true);say(stem(n)+" has a new picture. Its size and place stayed the same.")});
+addEventListener("dragover",e=>{e.preventDefault();if(S.order.length)document.body.classList.add("drop")});
+addEventListener("dragleave",e=>{if(!e.relatedTarget)document.body.classList.remove("drop")});
+addEventListener("drop",async e=>{e.preventDefault();document.body.classList.remove("drop");for(const x of [...e.dataTransfer.files])await addPic(x)});
+addEventListener("paste",async e=>{for(const x of [...e.clipboardData.files])if(x.type.startsWith("image/"))await addPic(x)});
+$("name").onchange=()=>{const old=sel,n=free(clean($("name").value),old);if(n!==old){change("",()=>{S.P[n]=S.P[old];delete S.P[old];S.order[S.order.indexOf(old)]=n;if(S.meta.hero===stem(old))S.meta.hero=stem(n);sel=n})}refresh(true)};
+$("dup").onclick=()=>{const p=S.P[sel],n=free(stem(sel)+" copy");change("",()=>{S.P[n]={...p,s:clone(p.s),e:clone(p.e)};S.order.splice(S.order.indexOf(sel)+1,0,n)});pick(n)};
+$("del").onclick=()=>{if(S.order.length<2){say("A theme needs at least one piece.");return}const n=sel;change("",()=>{delete S.P[n];S.order=S.order.filter(x=>x!==n);if(S.meta.hero===stem(n))S.meta.hero=stem(S.order[0]);sel=null;page=Math.min(page,pages()-1)});refresh(true);say(stem(n)+" deleted. Press Undo to bring it back.")};
+$("reset").onclick=()=>{const o=opened.P[sel];change("",()=>{const p=S.P[sel];if(o)Object.assign(p,{...o,s:clone(o.s),e:clone(o.e)});else{p.s={scale:.53,pad:-.01};p.e={...E0(),outline:.8,bg:p.e.bg}}});refresh(true)};
+
+// ---------- the panel ----------
+const mode=s=>s.anchor==="top"?"hang":num(s,"lift",0)<0?"sit":"stand";
+const setNum=(s,k,v,d)=>{v=r3(v);if(v===d)delete s[k];else s[k]=v};
+function setScale(v){const s=S.P[sel].s,o=num(s,"scale",1);v=clamp(v,.1,1.25);if(mode(s)==="sit")s.lift=Math.min(-.005,r3(s.lift*v/o));s.scale=r3(v)}
+function setMode(m){const s=S.P[sel].s;if(m===mode(s))return;delete s.anchor;delete s.lift;if(m==="hang")s.anchor="top";if(m==="sit")s.lift=r3(-.33*.8*num(s,"scale",1))}
+all("[data-mode]").forEach(b=>b.onclick=()=>change("",()=>setMode(b.dataset.mode)));
+const pct=v=>Math.abs(v)<.01?"normal":(v>0?"+":"")+Math.round(v*100)+"%";
+function show(){
+  $("edit").hidden=!sel;
+  if(sel){const p=S.P[sel],s=p.s,e=p.e,m=mode(s),l=num(s,"lift",0),pad=num(s,"pad",0);
+    if(document.activeElement!==$("name"))$("name").value=stem(sel);
+    all("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));
+    $("scale").value=num(s,"scale",1)*CM;$("oScale").textContent=(num(s,"scale",1)*CM).toFixed(1)+" cm tall";
+    const r=$("lift");[r.min,r.max]=m==="sit"?[.005,.4]:m==="hang"?[-.1,.5]:[0,.6];r.value=m==="stand"?l:-l;
+    $("lLift").textContent=m==="sit"?"Part below the edge":m==="hang"?"Distance below the shelf above":"Height above the shelf";$("oLift").textContent=(Math.abs(l)*HCM).toFixed(1)+" cm";
+    $("legs").hidden=!(m==="sit"&&-l*HCM>5.3);
+    $("pad").value=pad;$("oPad").textContent=Math.abs(pad)<.003?"normal":(Math.abs(pad)*HCM).toFixed(1)+" cm "+(pad<0?"tighter":"wider");
+    $("mirror").value=s.mirror||"off";$("invert").checked=s.night==="invert";
+    $("outline").value=e.outline;$("oOutline").textContent=e.outline?e.outline.toFixed(1)+" mm":"none";
+    $("bright").value=e.bright;$("oBright").textContent=pct(e.bright);$("contrast").value=e.contrast;$("oContrast").textContent=pct(e.contrast);$("bg").value=e.bg;$("oBg").textContent=e.bg||"off"}
+  const k=night?"night":"day",t=S.T[k],q=S.T.plank;
+  $("wallTitle").textContent=night?"Night background":"Day background";$("wallCopy").textContent=night?"Make it from the day one":"Make it from the night one";
+  for(const [i,v,o] of [["fade",t?t.fade:0,"oFade"],["wallB",t?t.bright:0,"oWall"],["plankB",q?q.bright:0,"oPlank"]]){$(i).value=v;$(o).textContent=i==="fade"?(v?Math.round(v*100)+"%":"none"):pct(v)}
+  $("fade").disabled=$("wallB").disabled=!t;$("plankB").disabled=!q;
+  $("oPatS").textContent=Math.round($("patS").value*100)+"%";$("oPatZ").textContent=Math.round($("patZ").value*100)+"%";
+  for(const [i,f] of [["tName","name"],["tDesc","description"]])if(document.activeElement!==$(i))$(i).value=S.meta[f]||"";
+}
+$("scale").oninput=()=>change("scale"+sel,()=>setScale($("scale").value/CM));
+$("lift").oninput=()=>change("lift"+sel,()=>{const s=S.P[sel].s,m=mode(s),v=+$("lift").value;setNum(s,"lift",m==="stand"?v:-v,0)});
+$("pad").oninput=()=>change("pad"+sel,()=>setNum(S.P[sel].s,"pad",+$("pad").value,0));
+$("mirror").onchange=()=>change("",()=>{const v=$("mirror").value;if(v==="off")delete S.P[sel].s.mirror;else S.P[sel].s.mirror=v});
+$("invert").onchange=()=>change("",()=>{if($("invert").checked)S.P[sel].s.night="invert";else delete S.P[sel].s.night});
+for(const k of ["outline","bright","contrast","bg"])$(k).oninput=()=>change(k+sel,()=>{S.P[sel].e[k]=+$(k).value});
+for(const [i,f] of [["tName","name"],["tDesc","description"]])$(i).oninput=()=>change(i,()=>{S.meta[f]=$(i).value});
+$("tHero").onchange=()=>change("",()=>{S.meta.hero=$("tHero").value});
+const cur=()=>S.T[night?"night":"day"];
+$("fade").oninput=()=>change("fade"+night,()=>{cur().fade=+$("fade").value});$("wallB").oninput=()=>change("wall"+night,()=>{cur().bright=+$("wallB").value});$("plankB").oninput=()=>change("plank",()=>{S.T.plank.bright=+$("plankB").value});
+$("wallPic").onclick=()=>ask(async f=>{const k=night?"night":"day";try{const c=await decode(f,3000);change("",()=>{S.T[k]={src:c,id:"t"+(++ids),fade:.35,bright:0}});say("New background added, faded a little so the books stand out.")}catch(e){say("Could not read "+f.name+".")}});
+$("wallCopy").onclick=()=>{const from=S.T[night?"day":"night"],k=night?"night":"day";if(!from){say("There is no "+(night?"day":"night")+" background to copy.");return}const c=canvas(W,H),x=ctx(c);x.drawImage(wall(from),0,0);if(k==="night"){x.fillStyle="rgba(30,8,16,.62)"}else x.fillStyle="rgba(255,244,242,.68)";x.fillRect(0,0,W,H);change("",()=>{S.T[k]={src:c,id:"t"+(++ids),fade:0,bright:0}})};
+$("plankPic").onclick=()=>ask(async f=>{try{const c=await decode(f,4000);if(c.height%3||Math.abs(c.width/c.height-960/360)>.02){say("That picture is "+c.width+" x "+c.height+". A shelf picture needs to be 960 x 360, in three equal strips.");return}change("",()=>{S.T.plank={src:c,id:"t"+(++ids),fade:0,bright:0}})}catch(e){say("Could not read "+f.name+".")}});
+$("patS").oninput=$("patZ").oninput=()=>show();
+$("patGo").onclick=()=>{
+  const hex=$("patC").value,bg=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),dark=bg[0]*.3+bg[1]*.59+bg[2]*.11<128,ink=bg.map(v=>dark?v+(255-v)*.42:v*.68),str=+$("patS").value,z=+$("patZ").value;
+  const framed=c=>{const d=ctx(c).getImageData(0,0,c.width,c.height).data,at=(x,y)=>d[((c.height-1)*y|0)*c.width*4+((c.width-1)*x|0)*4+3]>200;return [.02,.98].every(x=>[.02,.98].every(y=>at(x,y)))};
+  let use=S.order.map(n=>image(S.P[n]));if($("patF").checked){const f=use.filter(c=>!framed(c));if(f.length)use=f}
+  const box=104*z,stamps=use.map(c=>{const k=Math.min(box/c.height,box*1.15/c.width),o=canvas(c.width*k,c.height*k),x=ctx(o);x.imageSmoothingQuality="high";x.drawImage(c,0,0,o.width,o.height);const im=x.getImageData(0,0,o.width,o.height),d=im.data;for(let i=0;i<d.length;i+=4){const L=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)/255,t=clamp((.3+.7*(1-L))*.75*str,0,1);for(let q=0;q<3;q++)d[i+q]=bg[q]+(ink[q]-bg[q])*t}x.putImageData(im,0,0);return o});
+  const c=canvas(W,H),x=ctx(c),R=rng(5),DX=158*z,DY=140*z,N=stamps.length,gcd=(a,b)=>b?gcd(b,a%b):a,st=[4,5,3,7,2,1].find(v=>gcd(v,N)===1);x.fillStyle=hex;x.fillRect(0,0,W,H);
+  for(let a=-1;a*DY<H+DY;a++)for(let b=-1;b*DX<W+DX;b++){const px=b*DX+(a%2?DX/2:0)+40,py=a*DY+30,o=stamps[(((b+a*st)%N)+N)%N];x.save();x.translate(px,py);x.rotate((R()-.5)*.35);x.drawImage(o,-o.width/2,-o.height/2);x.restore();
+    const r=7*z,hx=px+DX/2,hy=py;x.fillStyle=`rgb(${bg.map((v,q)=>Math.round(v+(ink[q]-v)*Math.min(1,.7*str)))})`;x.beginPath();x.moveTo(hx,hy+r);x.bezierCurveTo(hx-r*2,hy-r*.4,hx-r,hy-r*1.5,hx,hy-r*.4);x.bezierCurveTo(hx+r,hy-r*1.5,hx+r*2,hy-r*.4,hx,hy+r);x.fill()}
+  change("",()=>{S.T[night?"night":"day"]={src:c,id:"t"+(++ids),fade:0,bright:0}});say("New "+(night?"night":"day")+" pattern made from "+N+" pieces. Press Undo if you prefer the old one.")};
+function setTab(t){all("[data-tab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===t));for(const k of ["piece","back","theme"])$("tab-"+k).hidden=k!==t}
+all("[data-tab]").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+function buttons(){const o=!!S.order.length&&!busy;$("save").disabled=!o||!dirty;$("zip").disabled=!o;$("undo").disabled=!past.length||busy;$("redo").disabled=!future.length||busy}
+function lists(){ // the small pictures, the cover choice and the colours
+  $("list").replaceChildren(...S.order.map(n=>{const b=document.createElement("button"),i=document.createElement("img"),c=image(S.P[n]),k=Math.min(1,110/Math.max(c.width,c.height)),t=canvas(c.width*k,c.height*k),x=ctx(t);x.imageSmoothingQuality="high";x.drawImage(c,0,0,t.width,t.height);i.src=t.toDataURL();i.alt=b.title=stem(n);b.dataset.n=n;b.setAttribute("aria-pressed",n===sel);b.append(i);b.onclick=()=>pick(n);return b}));
+  $("tHero").replaceChildren(...S.order.map(n=>new Option(stem(n),stem(n),false,S.meta.hero===stem(n))));
+  const names=[...new Set([...Object.keys(S.colours.day||{}),...Object.keys(S.colours.night||{})])];
+  $("cols").replaceChildren(...names.flatMap(k=>{const s=document.createElement("span");s.textContent=k[0].toUpperCase()+k.slice(1);return[s,...["day","night"].map(w=>{const v=(S.colours[w]||{})[k];if(!v)return document.createElement("span");const i=document.createElement("input");i.type="color";i.value=v.toLowerCase();i.setAttribute("aria-label",k+", "+w);i.oninput=()=>change("col"+k+w,()=>{S.colours[w][k]=i.value.toUpperCase()});return i})]}))}
+let due=0,full=false;
+function refresh(f){full=full||!!f;if(due)return;due=requestAnimationFrame(()=>{due=0;if(full){lists();full=false}else soon();show();buttons();all("#list button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.n===sel));if(view==="shelf")draw();else drawPic()})}
+let later=0;function soon(){clearTimeout(later);later=setTimeout(()=>{const b=all("#list button").find(b=>b.dataset.n===sel);if(b&&S.P[sel]){const c=image(S.P[sel]),k=Math.min(1,110/Math.max(c.width,c.height)),t=canvas(c.width*k,c.height*k);ctx(t).drawImage(c,0,0,t.width,t.height);b.firstChild.src=t.toDataURL()}},250)}
+
+// ---------- the shelf view ----------
+const pages=()=>Math.max(1,Math.ceil(S.order.length/6));
+function deck(){const d=[...S.order];if(seed){const R=rng(seed*7919);for(let i=d.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[d[i],d[j]]=[d[j],d[i]]}}return d}
+function pick(n,stay){sel=n;if(n&&!stay)page=Math.floor(deck().indexOf(n)/6);setTab("piece");refresh(!S.order.every((x,i)=>$("list").children[i]&&$("list").children[i].dataset.n===x)||$("list").children.length!==S.order.length)}
+function setView(v){view=v;$("shelfBar").hidden=v!=="shelf";$("picBar").hidden=v==="shelf";cv.hidden=v!=="shelf";pc.hidden=v==="shelf";$("stage").classList.toggle("zoom",v==="shelf"&&$("zoom").getAttribute("aria-pressed")==="true");hint()}
+function hint(){$("hint").textContent=view==="shelf"?"Drag a piece up or down to move it. Drag its red square to resize it.":tool==="spot"?"Click any leftover background to remove it, like the gap between two legs."+(sel&&mode(S.P[sel].s)==="sit"?" Drag the red line to where the shelf edge should be.":""):tool==="erase"?"Paint over anything you want to remove.":"Paint over anything that was removed by mistake."}
+$("prev").onclick=()=>{page=(page+pages()-1)%pages();refresh()};$("next").onclick=()=>{page=(page+1)%pages();refresh()};
+$("shuffle").onclick=()=>{seed++;if(sel)page=Math.floor(deck().indexOf(sel)/6);refresh()};
+$("zoom").onclick=()=>{const on=$("zoom").getAttribute("aria-pressed")!=="true";$("zoom").setAttribute("aria-pressed",on);$("zoom").textContent=on?"Zoom out":"Zoom in";$("stage").classList.toggle("zoom",on)};
+all("[data-night],[data-grey]").forEach(b=>b.onclick=()=>{if(b.dataset.night){night=b.dataset.night==="1";$("patC").value=night?"#7a384b":"#ecd0d3"}else grey=b.dataset.grey==="1";for(const o of b.parentNode.children)o.setAttribute("aria-pressed",o===b);refresh()});
+function book(x,foot,w,h,title,c){
+  const e=Math.floor(h/1.5*.2079),y=foot-h,css=`rgb(${c})`;
+  g.fillStyle="#ece2d6";g.fillRect(x,y,w,e);g.strokeStyle="#bcaca0";g.lineWidth=1;g.beginPath();for(let i=6;i<w-4;i+=5){g.moveTo(x+i+.5,y+2);g.lineTo(x+i+.5,y+e)}g.stroke();
+  g.strokeStyle=css;g.lineWidth=4;g.strokeRect(x+2,y+2,w-4,e);g.fillStyle=css;g.fillRect(x,y+e,w,h-e);
+  const s=g.createLinearGradient(x,0,x+w,0);s.addColorStop(0,"rgba(0,0,0,.28)");s.addColorStop(.3,"rgba(0,0,0,0)");s.addColorStop(.65,"rgba(0,0,0,.05)");s.addColorStop(1,"rgba(0,0,0,.44)");
+  g.fillStyle=c[0]+c[1]+c[2]<380?"#f5ebe6":"#281418";for(const q of [y+e+12,y+e+18,foot-20,foot-14])g.fillRect(x+4,q,w-8,2);
+  g.save();g.translate(x+w/2,y+e+(h-e)/2);g.rotate(Math.PI/2);g.textAlign="center";g.textBaseline="middle";let f=Math.floor(w*.42);do{g.font=f+"px Bahnschrift,'Segoe UI',sans-serif"}while(g.measureText(title).width>(h-e)*.8&&--f>10);g.fillText(title,0,0);g.restore();g.fillStyle=s;g.fillRect(x,y+e,w,h-e)}
+const grip=o=>[o.x+o.w+5,o.up?o.y+o.h+5:o.y-5];
+function draw(){
+  hits=[];g.setTransform(1,0,0,1,0,0);g.imageSmoothingQuality="high";
+  const w_=wall(S.T[night?"night":"day"]||S.T.day);g.fillStyle=night?"#555":"#e6dcd8";g.fillRect(0,0,W,H);if(w_)g.drawImage(w_,0,0,W,H);
+  $("pg").textContent=`Page ${page+1} of ${pages()}`;
+  if(!S.order.length){g.fillStyle="#7d5661";g.textAlign="center";g.font="44px Bahnschrift,'Segoe UI',sans-serif";g.fillText("Open your theme folder to see the shelf",W/2,H/2);return}
+  const low=n=>mode(S.P[n].s)==="sit",R=rng(77+page*13+seed*101),rows=[];  // dangling pieces go on the upper shelves, where their legs show
+  let mine=deck().slice(page*6,page*6+6);if(!drag)mine.sort((a,b)=>low(b)-low(a));else mine=drag.mine;last=mine;let ti=page*17+seed*5;
+  const mk=()=>({t:TITLES[ti++%TITLES.length],w:Math.round(58+R()*24),h:Math.floor(STAND*.817*(.94+R()*.06)),c:COLS[Math.floor(R()*6)]});
+  for(let r=0;r<3;r++){
+    const a=mine[r*2],b=mine[r*2+1],seq=[];for(let i=0;i<3;i++)seq.push(mk());if(a)seq.push(a);for(let i=0;i<4;i++)seq.push(mk());if(b)seq.push(b);for(let i=0;i<9;i++)seq.push(mk());
+    const top=40+r*(RH+22),foot=top+RH-FACE-FOOT,out=[];let x=U*2,prev=null;
+    for(const it of seq){let q;
+      if(typeof it==="string"){const s=S.P[it].s,img=image(S.P[it]);let h=Math.floor(STAND*.8*num(s,"scale",1)),w=Math.floor(img.width*h/img.height);if(w>STAND){h=Math.floor(h*STAND/w);w=STAND}h=Math.max(1,h);w=Math.max(1,w);
+        const l=num(s,"lift",0),up=s.anchor==="top",y=(up?(r?top+32:TOP):foot-h)-Math.floor(l*STAND);
+        q={n:it,img,w,h,y,up,front:!up&&l<0,inv:night&&s.night==="invert",flip:s.mirror==="always"||(s.mirror==="alternate"&&S.order.indexOf(it)%2===1),p:Math.max(-Math.floor(w/2),U+Math.floor(num(s,"pad",0)*STAND))}}
+      else q={...it,p:null};
+      if(prev)x+=q.p===null&&prev.p===null?3:(q.p||0)+(prev.p||0);
+      if(x+q.w>W-U*2){if(q.n)x=Math.max(U*2,W-U*2-q.w);else break}
+      q.x=Math.round(x);out.push(q);x+=q.w;prev=q}
+    rows.push({top,foot,out})}
+  const piece=o=>{g.save();if(o.up&&o.y<TOP){g.beginPath();g.rect(0,TOP,W,H);g.clip()}if(o.inv)g.filter="invert(1)";if(o.flip){g.translate(o.x+o.w,o.y);g.scale(-1,1);g.drawImage(o.img,0,0,o.w,o.h)}else g.drawImage(o.img,o.x,o.y,o.w,o.h);g.restore();hits.push(o)};
+  const pl=shelfPic(S.T.plank),plank=r=>{const y=r.top+RH-PLANK;if(!pl){g.fillStyle="#b9828c";g.fillRect(U,y,W-U*2,SURF);g.fillStyle="#3a1420";g.fillRect(U,y+SURF,W-U*2,FACE);return}
+    const b=pl.height/3,tw=Math.round(pl.width*PLANK/b);g.save();g.beginPath();g.rect(U,0,W-U*2,H);g.clip();for(let x=U;x<W-U;x+=tw){g.drawImage(pl,0,b,pl.width,b*.8,x,y,tw,SURF);g.drawImage(pl,0,b*1.8,pl.width,b*.2,x,y+SURF,tw,FACE);g.drawImage(pl,0,b*2,pl.width,b,x,r.top+RH,tw,PLANK)}g.restore()};
+  // hanging pieces go behind the shelf above; dangling ones in front of everything
+  for(const r of rows)for(const o of r.out)if(o.n&&o.up)piece(o);
+  for(const r of rows){plank(r);for(const o of r.out)if(o.n&&!o.up&&!o.front)piece(o);for(const o of r.out)if(!o.n)book(o.x,r.foot,o.w,o.h,o.t,o.c)}
+  for(const r of rows)for(const o of r.out)if(o.front)piece(o);
+  g.fillStyle="#1d1216";g.fillRect(0,0,W,TOP);
+  if(grey){const im=g.getImageData(0,0,W,H),d=im.data;for(let i=0;i<d.length;i+=4){const v=Math.round((d[i]*.299+d[i+1]*.587+d[i+2]*.114)/17)*17;d[i]=d[i+1]=d[i+2]=v}g.putImageData(im,0,0)}
+  const o=hits.find(h=>h.n===sel);if(o){g.strokeStyle="#a8122f";g.lineWidth=3;g.setLineDash([12,8]);g.strokeRect(o.x-5,o.y-5,o.w+10,o.h+10);g.setLineDash([]);const [x,y]=grip(o);g.fillStyle="#a8122f";g.fillRect(x-14,y-14,28,28);g.strokeStyle="#fff";g.strokeRect(x-14,y-14,28,28)}}
+let drag=null,last=[];
+const pos=(e,c)=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+function over(x,y){const o=hits.find(h=>h.n===sel);if(o){const [a,b]=grip(o);if(Math.abs(x-a)<26&&Math.abs(y-b)<26)return{k:"size",o}}const h=[...hits].reverse().find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h);return h?{k:"move",o:h}:null}
+cv.onpointerdown=e=>{if(!S.order.length||e.button)return;const [x,y]=pos(e,cv),h=over(x,y);if(!h){if(sel){sel=null;refresh()}return}
+  if(h.o.n!==sel)pick(h.o.n,true);const s=S.P[h.o.n].s;drag={k:h.k,x,y,o:h.o,m:mode(s),lift:num(s,"lift",0),on:false,mine:last};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{const [x,y]=pos(e,cv);if(!drag){const h=over(x,y);cv.style.cursor=!h?"":h.k==="size"?(h.o.up?"nwse-resize":"nesw-resize"):"ns-resize";return}
+  if(!drag.on){if(Math.hypot(x-drag.x,y-drag.y)<5)return;drag.on=true;mark()}
+  const s=S.P[sel].s;if(drag.k==="size"){const o=drag.o;setScale((drag.o.up?o.h+y-drag.y:o.h-(y-drag.y))/(STAND*.8))}
+  else{let l=clamp(drag.lift-(y-drag.y)/STAND,-.4,.6);if(Math.abs(l)<.014)l=0;setNum(s,"lift",l,0)}refresh()};
+cv.onpointerup=cv.onpointercancel=()=>{if(drag){drag=null;refresh()}};
+cv.onkeydown=e=>{if(!sel)return;const s=S.P[sel].s,k=e.key;if(k==="ArrowUp"||k==="ArrowDown"){e.preventDefault();change("key"+sel,()=>setNum(s,"lift",clamp(num(s,"lift",0)+(k==="ArrowUp"?.005:-.005),-.4,.6),0))}else if("+=-".includes(k)){e.preventDefault();change("key"+sel,()=>setScale(num(s,"scale",1)+(k==="-"?-.01:.01)))}else if(k==="Delete")$("del").click()};
+addEventListener("keydown",e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase(),typing=/^(text|textarea)$/.test(document.activeElement.type||"");if(k==="s"){e.preventDefault();if(dirty)save()}else if(!typing&&(k==="z"||k==="y")){e.preventDefault();(k==="y"||e.shiftKey)?step(future,past):step(past,future)}});
+
+// ---------- cleaning up a picture ----------
+let stroke=null,line=false,box=null;
+$("clean").onclick=()=>{setView("picture");refresh()};$("picDone").onclick=()=>{setView("shelf");refresh(true)};
+all("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;for(const o of b.parentNode.children)o.setAttribute("aria-pressed",o===b);hint()});
+const lineY=()=>{const s=S.P[sel].s;return box.t+box.h*(1+num(s,"lift",0)/(.8*num(s,"scale",1)))};
+function drawPic(){const p=S.P[sel];if(!p)return;const c=cutout(p);if(pc.width!==c.width||pc.height!==c.height){pc.width=c.width;pc.height=c.height}pg.clearRect(0,0,pc.width,pc.height);pg.drawImage(c,0,0);box=bounds(c);
+  if(mode(p.s)==="sit"&&box.h>0){const y=lineY(),w=Math.max(2,pc.height/250);pg.strokeStyle="#a8122f";pg.lineWidth=w;pg.setLineDash([w*5,w*3]);pg.beginPath();pg.moveTo(0,y);pg.lineTo(pc.width,y);pg.stroke();pg.setLineDash([])}hint()}
+const nearLine=y=>box&&mode(S.P[sel].s)==="sit"&&Math.abs(y-lineY())<pc.height/45;
+pc.onpointerdown=e=>{if(e.button)return;const [x,y]=pos(e,pc),p=S.P[sel];pc.setPointerCapture(e.pointerId);if(nearLine(y)){line=true;mark();return}mark();if(tool==="spot"){if(ctx(cutout(p)).getImageData(clamp(x|0,0,pc.width-1),clamp(y|0,0,pc.height-1),1,1).data[3]<40){past.pop();lastTag="";buttons();return}p.e.spots.push({x:Math.round(x),y:Math.round(y),t:Math.max(30,p.e.bg)})}else{stroke={m:tool,r:$("brush").value*pc.height/900,pts:[[Math.round(x),Math.round(y)]]};p.e.strokes.push(stroke)}refresh()};
+pc.onpointermove=e=>{const [x,y]=pos(e,pc);if(line){const s=S.P[sel].s,t=clamp((y-box.t)/box.h,.05,.99);s.lift=Math.max(-.4,Math.min(-.005,r3(-(1-t)*.8*num(s,"scale",1))));refresh()}else if(stroke){stroke.pts.push([Math.round(x),Math.round(y)]);refresh()}else pc.style.cursor=nearLine(y)?"ns-resize":"crosshair"};
+pc.onpointerup=pc.onpointercancel=()=>{stroke=null;line=false};
+show();draw();buttons();
+</script>
+</body>
+</html>
