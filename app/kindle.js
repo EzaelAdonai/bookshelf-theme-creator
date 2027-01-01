@@ -1,6 +1,6 @@
 // Sends a theme zip to Bookshelf's "Browse and install theme packs" screen over the home network.
 // What that screen accepts is described at the top of Bookshelf's lib/bookshelf_pack_install.lua.
-const http = require("http");
+const http = require("http"), os = require("os");
 
 const MB = 1024 * 1024, nap = ms => new Promise(r => setTimeout(r, ms));
 class Trouble extends Error { constructor(message, field) { super(message); this.field = field; } }
@@ -16,6 +16,18 @@ function readAddress(text) {
   const [a, b] = n, home = a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b > 15 && b < 32) || (a === 169 && b === 254);
   if (!home) throw new Trouble("That address is not on your home network. Use the one on the Kindle's screen.", "address");
   return { host: n.join("."), port };
+}
+
+// How addresses start on the networks this PC is on, like "192.168.1.". Real networks first, virtual ones last.
+function near(cards = os.networkInterfaces()) {
+  const found = [];
+  for (const [name, list] of Object.entries(cards)) for (const c of list) {
+    if (c.family !== "IPv4" || c.internal || c.address.startsWith("169.254.")) continue;
+    try { readAddress(c.address) } catch { continue }
+    const whole = Math.min(3, c.netmask.split(".").filter(x => x === "255").length);
+    if (whole) found.push({ start: c.address.split(".").slice(0, whole).join(".") + ".", rank: (/vEthernet|WSL|Hyper-V|Virtual|VMware|VPN|Tailscale|ZeroTier/i.test(name) ? 2 : 0) + (c.address.startsWith("192.168.") ? 0 : 1) });
+  }
+  return [...new Set(found.sort((a, b) => a.rank - b.rank).map(f => f.start))];
 }
 
 // One request. With a body, waits for the Kindle's go-ahead before sending it, and reports how much has gone out.
@@ -106,4 +118,4 @@ async function send({ address, code, name, zip, use, signal, onStep }) {
   return { pack, used };
 }
 
-module.exports = { send, readAddress, Trouble };
+module.exports = { near, send, readAddress, Trouble };

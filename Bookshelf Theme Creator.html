@@ -62,6 +62,7 @@ canvas{max-width:100%;max-height:100%;border-radius:4px}
 #hint,#msg{position:absolute;left:50%;transform:translateX(-50%);z-index:3;max-width:min(560px,calc(100% - 48px));padding:10px 18px;border-radius:20px;background:var(--glass);backdrop-filter:blur(20px) saturate(1.5);box-shadow:var(--lift);text-align:center;width:max-content}
 #hint{top:4px}
 #msg{bottom:68px;background:rgba(28,28,30,.9);color:#fff;transition:opacity .25s;cursor:pointer}
+#msg.soft{pointer-events:none}
 #msg.off{opacity:0;pointer-events:none}
 
 /* the side panel: follows what is selected */
@@ -136,6 +137,12 @@ body.drop::after{content:"Drop to add";position:fixed;inset:10px;z-index:9;displ
 .pair label{min-width:0;font-weight:600}
 .pair input[type=text]{font-size:18px;font-weight:400;padding:10px 12px;background:#fff;font-variant-numeric:tabular-nums}
 #kCode{letter-spacing:.28em}
+.ghost{position:relative;display:block}
+.ghost>span{position:absolute;inset:5px 0 0;display:flex;align-items:center;padding:0 9px 0 13px;font-size:18px;font-weight:400;font-variant-numeric:tabular-nums;white-space:pre;overflow:hidden;pointer-events:none;color:#757575}
+.ghost>span[hidden]{display:none}
+.ghost b{font-weight:400}
+.ghost i{visibility:hidden;font-style:normal}
+.ghost kbd{margin-left:auto;padding:1px 7px;border-radius:6px;background:var(--fill);font:inherit;font-size:12px}
 #kindleBox [aria-invalid=true]{border-color:#c4161c;box-shadow:0 0 0 1px #c4161c}
 #kBad{color:#a81218;line-height:1.45}
 #kWay{display:flex;gap:18px;align-items:center}
@@ -187,10 +194,10 @@ body.drop::after{content:"Drop to add";position:fixed;inset:10px;z-index:9;displ
 
 <main>
   <p id="hint" hidden></p>
-  <div class="stage" id="stage"><canvas id="c" width="1264" height="1680" tabindex="0" aria-label="Preview of the bookshelf. Arrow keys move the chosen piece, plus and minus change its size."></canvas><canvas id="pc" hidden aria-label="The picture being cleaned up"></canvas></div>
+  <div class="stage" id="stage"><canvas id="c" width="1264" height="1680" tabindex="0" aria-label="Preview of the bookshelf. Left and right turn the page. With a piece chosen, up and down move it, and plus and minus change its size. With none chosen, up and down slide the book panel."></canvas><canvas id="pc" hidden aria-label="The picture being cleaned up"></canvas></div>
   <div class="bar" id="shelfBar">
     <div class="cap" role="group" aria-label="Page"><button id="prev" title="Previous page" aria-label="Previous page"><svg class="i"><use href="#left"/></svg></button><span id="pg">Page 1</span><button id="next" title="Next page" aria-label="Next page"><svg class="i"><use href="#right"/></svg></button><button id="shuffle" title="Shuffle: show another mix of pieces" aria-label="Shuffle"><svg class="i"><use href="#mix"/></svg><span class="t">Shuffle</span></button></div>
-    <div class="cap" role="group" aria-label="Layout"><button data-home="1" aria-pressed="true" title="The home page, with the book panel on top">Home</button><button data-home="0" aria-pressed="false" title="Three shelves, without the book panel">Shelves</button></div>
+    <div class="cap" role="group" aria-label="Layout"><button data-home="1" aria-pressed="true" title="The home page, with the book panel on top">Home</button><button data-home="0" aria-pressed="false" title="The book panel slid up, for three shelves. You can also drag it up on the preview">Shelves</button></div>
     <div class="cap" role="group" aria-label="Light"><button data-night="0" aria-pressed="true" title="Day" aria-label="Day"><svg class="i"><use href="#sun"/></svg></button><button data-night="1" aria-pressed="false" title="Night" aria-label="Night"><svg class="i"><use href="#moon"/></svg></button></div>
     <div class="cap" role="group" aria-label="Colour"><button data-grey="0" aria-pressed="true">Colour</button><button data-grey="1" aria-pressed="false">Kindle greys</button></div>
     <div class="cap"><button id="zoom" aria-pressed="false">Zoom in</button></div>
@@ -283,7 +290,7 @@ body.drop::after{content:"Drop to add";position:fixed;inset:10px;z-index:9;displ
   <h2 id="kTitle">Send to Kindle</h2>
   <div id="kAsk" style="display:contents">
     <ol id="kSteps"><li>On the Kindle, open Bookshelf's menu.</li><li><span>Tap <b>Online tools</b>, then <b>Browse and install theme packs</b>.</span></li><li>Type the address and code it shows.</li></ol>
-    <div class="pair"><label>Address<input type="text" id="kAddr" placeholder="192.168.1.20:8765" autocomplete="off" spellcheck="false"></label><label>Code<input type="text" id="kCode" placeholder="0000" inputmode="numeric" maxlength="4" autocomplete="off"></label></div>
+    <div class="pair"><label>Address<span class="ghost"><input type="text" id="kAddr" placeholder="192.168.1.20:8765" autocomplete="off" spellcheck="false" aria-describedby="kMore"><span id="kMore" hidden><i></i><b></b><kbd aria-label="Press the right arrow to fill this in">→</kbd></span></span></label><label>Code<input type="text" id="kCode" placeholder="0000" inputmode="numeric" maxlength="4" autocomplete="off"></label></div>
     <label class="check">Make it the Kindle's default theme<input type="checkbox" id="kUse" checked></label>
   </div>
   <div id="kWay" hidden><img id="kPic" alt=""><div><p id="kNow" role="status"></p><div id="kBar"><i></i></div></div></div>
@@ -298,7 +305,7 @@ body.drop::after{content:"Drop to add";position:fixed;inset:10px;z-index:9;displ
 <script>
 "use strict";
 const $=id=>document.getElementById(id), all=q=>[...document.querySelectorAll(q)];
-const cv=$("c"), g=cv.getContext("2d",{willReadFrequently:true}), pc=$("pc"), pg=pc.getContext("2d");
+let g=$("c").getContext("2d",{willReadFrequently:true});const cv=$("c"), pc=$("pc"), pg=pc.getContext("2d");
 // the plugin's proportions on a Paperwhite, in pixels; CM = centimetres at scale 1
 const W=1264,H=1680,HCM=28.4,CM=HCM*.8,INK="#1a0a0f";let RH,GAP,Y0,ROWS,U,FACE,FOOT,STAND,SURF,PLANK,PER,THICK,home=true;
 const BLUE="#0a66e0",FONT='-apple-system,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif';
@@ -306,9 +313,9 @@ const E0=()=>({bg:0,spots:[],strokes:[],outline:0,bright:0,contrast:0});
 const blank=()=>({order:[],P:{},T:{},meta:{},colours:{}});
 let dir=null,folder="Theme",files=new Map(),disk=new Map(),opened={},raw={orn:{},meta:{},colours:{}},S=blank();
 let past=[],future=[],lastTag="",lastT=0,ids=0;
-let sel=null,page=0,seed=0,night=false,grey=false,hits=[],dirty=false,view="shelf",tool="spot",busy=false;
+let sel=null,page=0,chip=0,slide=null,pop=null,found=null,hero=null,lifted=null,shown=[],seed=0,night=false,grey=false,hits=[],dirty=false,view="shelf",tool="spot",busy=false;
 let hush=0;
-const say=t=>{const m=$("msg");m.textContent=t;m.classList.remove("off");clearTimeout(hush);if(!/^(Could not|The folder was not|That folder could)|typing mistake|Could not read/.test(t))hush=setTimeout(()=>m.classList.add("off"),3500+t.length*45)};
+const say=t=>{const m=$("msg");m.textContent=t;m.classList.remove("off");clearTimeout(hush);const stays=/^(Could not|The folder was not|That folder could)|typing mistake|Could not read/.test(t);m.classList.toggle("soft",!stays);if(!stays)hush=setTimeout(()=>m.classList.add("off"),3500+t.length*45)};
 const  clone=o=>JSON.parse(JSON.stringify(o)), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), r3=v=>Math.round(v*1000)/1000;
 const stem=n=>n.replace(/\.png$/i,""), num=(s,k,d)=>typeof s[k]==="number"?s[k]:d;
 const canvas=(w,h)=>{const c=document.createElement("canvas");c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
@@ -400,7 +407,7 @@ async function load(list_,h,name,more){
   begin(s,m,dk,js,h||null,name||"Theme");
   if(fresh_)say("New theme started in "+name+". Add your pictures.");
   else say(S.order.length+(S.order.length===1?" piece opened. Click it":" pieces opened. Click one")+" on the shelf to change it."+(svg?" "+svg+" SVG "+(svg>1?"drawings stay":"drawing stays")+" in the theme, but can't be shown here.":"")+(bad.length?" Could not read: "+bad.join(", ")+".":""));return true}
-function begin(s,m,dk,js,h,name){example=false;document.body.classList.remove("start");$("welcome").hidden=true;S=s;files=m;disk=dk;raw=js;opened=snap();dir=h;folder=name;past=[];future=[];lastTag="";dirty=false;page=0;sel=null;seed=0;all(".needs").forEach(b=>b.disabled=false);setView("shelf");refresh(true)}
+function begin(s,m,dk,js,h,name){example=false;document.body.classList.remove("start");$("welcome").hidden=true;S=s;files=m;disk=dk;raw=js;opened=snap();dir=h;folder=name;past=[];future=[];lastTag="";dirty=false;page=chip=0;pop=found=lifted=null;hero=BOOKS[0];sel=null;seed=0;all(".needs").forEach(b=>b.disabled=false);setView("shelf");refresh(true)}
 function newTheme(){const s=blank();s.meta.name="My Theme";begin(s,new Map(),new Map(),{orn:{},meta:{},colours:{}},null,"My Theme")}
 let example=false;
 async function showExample(){ // opens with something on the shelf; "Remove the example theme" turns it off for good
@@ -491,8 +498,12 @@ if(window.kindle){
   const clear=()=>{$("kBad").hidden=true;for(const i of ["kAddr","kCode"])$(i).removeAttribute("aria-invalid")};
   const bar=p=>{$("kBar").className=p===null?"wait":"";$("kBar").firstChild.style.width=(p||0)*100+"%"};
   $("send").hidden=false;
-  $("send").onclick=()=>{clear();show("ask");$("kCode").value="";$("kAddr").value=keep("kindleAddress")||"";$("kUse").checked=keep("kindleUse")!=="0";const h=S.meta.hero&&S.P[S.meta.hero+".png"]?S.meta.hero+".png":S.order[0];const c=image(S.P[h]),k=Math.min(1,200/Math.max(c.width,c.height)),t=canvas(c.width*k,c.height*k),x=ctx(t);x.imageSmoothingQuality="high";x.drawImage(c,0,0,t.width,t.height);$("kPic").src=t.toDataURL();box.showModal();$($("kAddr").value?"kCode":"kAddr").focus()};
-  $("kAddr").oninput=()=>{clear();const m=/#(\d{4})\s*$/.exec($("kAddr").value);if(m){$("kCode").value=m[1];$("kAddr").value=$("kAddr").value.replace(/\/?#\d{4}\s*$/,"")}}; // the Kindle's QR link carries the code
+  $("send").onclick=()=>{clear();show("ask");$("kCode").value="";$("kAddr").value=keep("kindleAddress")||"";$("kUse").checked=keep("kindleUse")!=="0";const h=S.meta.hero&&S.P[S.meta.hero+".png"]?S.meta.hero+".png":S.order[0];const c=image(S.P[h]),k=Math.min(1,200/Math.max(c.width,c.height)),t=canvas(c.width*k,c.height*k),x=ctx(t);x.imageSmoothingQuality="high";x.drawImage(c,0,0,t.width,t.height);$("kPic").src=t.toDataURL();box.showModal();offer();if(kindle.near)kindle.near().then(n=>{nearby=n;offer()});$($("kAddr").value?"kCode":"kAddr").focus()};
+  // the rest of the address in grey, filled in by the right arrow: the last Kindle used, else this PC's own network, else the usual port
+  let nearby=[];const rest=()=>{const v=$("kAddr").value.replace(/^\s*(http:\/\/)?/i,""),last=(keep("kindleAddress")||"").replace(/^http:\/\//i,"").replace(/\/$/,"");for(const t of [last,...nearby])if(t.length>v.length&&t.startsWith(v))return t.slice(v.length);const m=/^\d{1,3}(?:\.\d{1,3}){3}(:\d*)?$/.exec(v);return m&&":8765".startsWith(m[1]||"")?":8765".slice((m[1]||"").length):""};
+  const offer=()=>{const r=rest(),m=$("kMore"),v=$("kAddr").value;m.hidden=!r;m.children[0].textContent=v;m.children[1].textContent=r;$("kAddr").placeholder=r?"":"192.168.1.20:8765"};
+  $("kAddr").onkeydown=e=>{const a=$("kAddr"),r=rest();if(e.key!=="ArrowRight"||!r||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||a.selectionStart!==a.value.length)return;e.preventDefault();a.value+=r;a.setSelectionRange(a.value.length,a.value.length);a.scrollLeft=a.scrollWidth;clear();offer()};
+  $("kAddr").oninput=()=>{clear();setTimeout(offer);const m=/#(\d{4})\s*$/.exec($("kAddr").value);if(m){$("kCode").value=m[1];$("kAddr").value=$("kAddr").value.replace(/\/?#\d{4}\s*$/,"")}}; // the Kindle's QR link carries the code
   $("kCode").oninput=()=>{clear();$("kCode").value=$("kCode").value.replace(/\D/g,"")};
   const close=()=>{if(way==="way"){if(!$("kNo").disabled){gone=true;kindle.stop();box.close()}}else box.close()};
   $("kNo").onclick=close;box.addEventListener("cancel",e=>{e.preventDefault();close()});
@@ -618,18 +629,19 @@ const spineWidthDp=p=>14+(clamp(p||300,60,1200)-60)/1140*38, autoThickness=h=>cl
 const spineHeight=(row,aspect)=>clamp(fl(row*clamp(.98*aspect/1.8,.62,.98)+.5),1,row);
 const topEdgeHeight=(h,aspect)=>Math.min(Math.max(fl(h/aspect*VIEW_SIN),dp(5)),fl(h*.2));
 function layout(){ // the plank's numbers for this row height: plankUnit, plankFace, plankInset, plankSurface
-  [RH,GAP,Y0,ROWS]=home?[415,52,685,2]:[478,24,90,3];U=clamp(fl(RH*.02),dp(4),dp(9));FACE=fl(U*1.4);FOOT=fl(U*.8);STAND=RH-FACE-FOOT;SURF=fl(topEdgeHeight(STAND,1.5)*1.06);PLANK=SURF+FACE;PER=ROWS*2;THICK=autoThickness(RH*600/W)}
+  [RH,GAP,Y0,ROWS]=home?[415,52,685,2]:[433,36,190,3];U=clamp(fl(RH*.02),dp(4),dp(9));FACE=fl(U*1.4);FOOT=fl(U*.8);STAND=RH-FACE-FOOT;SURF=fl(topEdgeHeight(STAND,1.5)*1.06);PLANK=SURF+FACE;PER=ROWS*2;THICK=autoThickness(RH*600/W)}
 const PX=38,PW=W-76; // where the plank starts, and how wide it is
-const pages=()=>Math.max(1,Math.ceil(S.order.length/PER));
-function deck(){const d=[...S.order];if(seed){const R=rng(seed*7919);for(let i=d.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[d[i],d[j]]=[d[j],d[i]]}}return d}
-function pick(n,stay){sel=n;if(n&&!stay)page=Math.floor(deck().indexOf(n)/PER);setTab("piece");refresh(!S.order.every((x,i)=>$("list").children[i]&&$("list").children[i].dataset.n===x)||$("list").children.length!==S.order.length)}
+let starts=[0]; // how many books come before each page, and the total at the end
+const pages=()=>found?Math.max(1,starts.length-1):Math.max(1,Math.ceil(S.order.length/PER));
+function deck(){const d=[...S.order],mix=seed+chip*101;if(mix){const R=rng(mix*7919);for(let i=d.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[d[i],d[j]]=[d[j],d[i]]}}return d}
+function pick(n,stay){sel=n;if(n&&!stay){found=pop=null}if(n&&!stay)page=Math.floor(deck().indexOf(n)/PER);setTab("piece");refresh(!S.order.every((x,i)=>$("list").children[i]&&$("list").children[i].dataset.n===x)||$("list").children.length!==S.order.length)}
 function setView(v){view=v;$("shelfBar").hidden=v!=="shelf";$("picBar").hidden=v==="shelf";cv.hidden=v!=="shelf";pc.hidden=v==="shelf";$("stage").classList.toggle("pic",v!=="shelf");if(v!=="shelf")$("msg").classList.add("off");$("stage").classList.toggle("zoom",v==="shelf"&&$("zoom").getAttribute("aria-pressed")==="true");hint()}
 function hint(){const h=$("hint");h.hidden=view==="shelf";h.textContent=tool==="spot"?"Click any leftover background to remove it, like the gap between two legs."+(sel&&mode(S.P[sel].s)==="sit"?" Drag the blue line to where the shelf edge should be.":""):tool==="erase"?"Paint over anything you want to remove.":"Paint over anything that was removed by mistake."}
 $("prev").onclick=()=>{page=(page+pages()-1)%pages();refresh()};$("next").onclick=()=>{page=(page+1)%pages();refresh()};
 $("shuffle").onclick=()=>{seed++;if(sel)page=Math.floor(deck().indexOf(sel)/PER);refresh()};
 $("zoom").onclick=()=>{const on=$("zoom").getAttribute("aria-pressed")!=="true";$("zoom").setAttribute("aria-pressed",on);$("zoom").textContent=on?"Zoom out":"Zoom in";$("stage").classList.toggle("zoom",on)};
 const press=(k,v)=>all("[data-"+k+"]").forEach(o=>o.setAttribute("aria-pressed",o.dataset[k]===v));
-all("[data-night],[data-grey],[data-home]").forEach(b=>b.onclick=()=>{const d=b.dataset;if(d.night){night=d.night==="1";$("patC").value=night?"#2f3b46":"#dbe4e8";press("night",d.night)}else if(d.grey){grey=d.grey==="1";press("grey",d.grey)}else{home=d.home==="1";layout();press("home",d.home);page=sel?Math.floor(deck().indexOf(sel)/PER):Math.min(page,pages()-1)}refresh()});
+all("[data-night],[data-grey],[data-home]").forEach(b=>b.onclick=()=>{const d=b.dataset;if(d.night){night=d.night==="1";$("patC").value=night?"#2f3b46":"#dbe4e8";press("night",d.night)}else if(d.grey){grey=d.grey==="1";press("grey",d.grey)}else{setHome(d.home==="1");return}refresh()});
 
 // pictures from the plugin: shadow.side/top/foot.png and planks/oak/plank.left/middle/right.png
 const PLUGIN={};
@@ -638,9 +650,41 @@ const TONE=v=>`rgb(${v},${v},${v})`,css=(c,f=1)=>`rgb(${c.map(v=>Math.round(Math
 const rampF=(i,w)=>{const c=Math.SQRT1_2,t=Math.asin(2*i/Math.max(1,w-1)-1);return 1+.3*(Math.max(0,Math.cos(t+Math.PI/4))-c)/c};
 
 // --- books: the sample library (all out of copyright) ---
-const firstOn=[]; // number of the first book on each page
 const CLOTH={oxblood:[104,34,36],navy:[38,50,74],forest:[42,72,54],mustard:[142,112,54],teal:[42,76,78],plum:[72,46,70],rust:[130,70,44],slate:[82,90,96],olive:[92,90,56],walnut:[70,50,38],tan:[138,106,76],ink:[42,40,42]};
-const BOOKS=[["Dracula","Bram Stoker",418,"oxblood","bat"],["Carmilla","Sheridan Le Fanu",130,"plum"],["Jane Eyre","Charlotte Brontë",532,"forest"],["The Moonstone","Wilkie Collins",512,"navy","moon"],["Faust","J. W. von Goethe",260,"walnut"],["Wuthering Heights","Emily Brontë",416,"slate"],["The Odyssey","Homer",540,"teal","eye"],["Macbeth","Shakespeare",160,"ink"],["Frankenstein","Mary Shelley",280,"olive"],["Paradise Lost","John Milton",453,"oxblood"],["The Raven","Edgar Allan Poe",140,"ink","moon"],["Villette","Charlotte Brontë",573,"rust"],["The Phantom of the Opera","Gaston Leroux",360,"navy"],["Persuasion","Jane Austen",249,"tan"],["Grimm's Fairy Tales","Jacob & Wilhelm Grimm",610,"forest","key"],["Dorian Gray","Oscar Wilde",254,"mustard"],["Inferno","Dante",490,"oxblood","sun"],["The Time Machine","H. G. Wells",118,"slate"],["Crime and Punishment","Fyodor Dostoevsky",671,"walnut"],["Emma","Jane Austen",474,"teal"],["Moby-Dick","Herman Melville",720,"navy","sun"],["The Turn of the Screw","Henry James",128,"plum"],["The Secret Garden","F. H. Burnett",331,"forest","key"],["Hamlet","Shakespeare",342,"ink"],["Northanger Abbey","Jane Austen",236,"rust"],["The Woman in White","Wilkie Collins",672,"slate","moon"],["The Iliad","Homer",683,"mustard"],["Great Expectations","Charles Dickens",544,"olive"],["Les Misérables","Victor Hugo",1200,"navy"],["The Scarlet Letter","Nathaniel Hawthorne",279,"oxblood","eye"]].map(([t,a,p,c,em],i)=>({t,a,p,c:CLOTH[c],em,asp:1.42+((i*37)%23)/100}));
+const ABOUT=[["Gothic, Classics, Horror", "A young solicitor travels to a castle in Transylvania to help its owner buy a house in England. He soon learns that the Count never eats, casts no reflection, and has no plan to let his guest leave. Told through diaries, letters and telegrams, it is the book every later vampire had to answer to."],
+["Gothic, Horror", "A lonely girl in a remote castle is delighted when a charming stranger comes to stay. Then her nights fill with strange dreams, and she starts to weaken. A vampire story older than Dracula."],
+["Romance, Gothic", "An orphan becomes a governess at Thornfield Hall and falls for its restless master. But someone laughs in the attic at night, and the house is keeping a secret that could end everything."],
+["Mystery, Classics", "A priceless diamond vanishes on the night of a birthday party. One guest after another tells what they saw, and a patient sergeant with a love of roses tries to fit the pieces together."],
+["Drama, Classics", "A scholar who has read everything and feels nothing signs a bargain with the devil. He may have any pleasure he likes, until the moment he asks for one of them to last."],
+["Gothic, Romance", "On the windswept moors, Catherine and Heathcliff love each other too fiercely to be happy. What they do to one another reaches into the next generation, and perhaps past the grave."],
+["Epic, Adventure", "The war is over and Odysseus only wants to go home. Between him and his island lie a one-eyed giant, a witch, the songs of the Sirens and ten years of angry sea."],
+["Tragedy, Drama", "Three witches promise a soldier that he will be king. He decides not to wait, and finds that a crown taken with a knife has to be kept with one."],
+["Gothic, Horror, Science fiction", "A student builds a living being and runs from it the moment it opens its eyes. Left alone, the creature learns to speak, to read, and to want an answer from its maker."],
+["Epic, Poetry", "Thrown out of heaven, Satan wakes in a lake of fire and plans his revenge on a garden where two people are still happy. A poem as large as its subject."],
+["Poetry, Gothic", "On a bleak December night, a grieving man hears a tapping at his door. In walks a raven with one word to say, and it is the worst word he could hear."],
+["Classics, Romance", "With nobody left at home, Lucy Snowe crosses the sea to teach at a girls' school. She tells us a great deal about the others, and hides what she feels until late."],
+["Gothic, Mystery", "Something lives under the Paris Opera. It sends letters, keeps its own box, and teaches a young singer from behind her mirror. When she falls in love, it grows jealous."],
+["Romance, Classics", "Eight years ago, Anne was talked out of marrying the man she loved. Now he is back, rich and polite, and looking for a wife. He makes a point of not looking at her."],
+["Fairy tales, Classics", "Wolves, woodcutters, clever sisters and very bad stepmothers. The old tales as they were first written down, often darker and stranger than the ones told at bedtime."],
+["Gothic, Classics", "A beautiful young man wishes that his portrait would grow old in his place. It does. Every cruel thing he does shows on the canvas, locked away upstairs."],
+["Epic, Poetry", "Lost in a dark wood, a poet is led down through the nine circles of hell. He meets old enemies, doomed lovers and, at the very bottom, in the ice, the worst of all."],
+["Science fiction, Classics", "An inventor tells his dinner guests that he has been to the far future. He describes gentle people in ruined palaces, and what comes up from the wells after dark."],
+["Classics, Crime", "A poor student in St Petersburg talks himself into a murder. Getting away with it turns out to be harder on him than being caught, and a detective has all the time in the world."],
+["Romance, Comedy", "Emma Woodhouse is handsome, clever, rich, and sure that she knows who should marry whom. She is wrong every time, most of all about herself."],
+["Adventure, Classics", "Captain Ahab lost his leg to a white whale and will cross every ocean to find it again. Ishmael, who only wanted to see the sea, has signed on to the wrong ship."],
+["Gothic, Horror", "A governess takes charge of two perfect children in a country house. Then she sees a man on the tower who should not be there, and begins to think the children see him too."],
+["Children, Classics", "Sent to live in a huge house on the moor, sour little Mary finds a locked garden and the key to it. Bringing it back to life does the same for her."],
+["Tragedy, Drama", "The king's ghost tells his son that he was murdered, and by whom. Hamlet means to act. First he has to be sure, and thinking it over costs nearly everyone their life."],
+["Comedy, Romance", "Catherine has read too many frightening novels. Invited to stay in an old abbey, she goes looking for a crime, and finds that ordinary people can be quite bad enough."],
+["Mystery, Gothic", "On a moonlit road, a woman in white asks a stranger the way to London. Her secret ties two sisters to a charming count, his white mice, and a plot for their fortune."],
+["Epic, Classics", "Nine years into the war at Troy, Achilles quarrels with his king and refuses to fight. His friends start to die without him, and then the one he cannot bear to lose."],
+["Classics, Coming of age", "Pip, a blacksmith's boy, is told that a secret friend will make him a gentleman. He is sure he knows who it is. The truth comes up the stairs on a stormy night."],
+["Classics, History", "Jean Valjean stole a loaf of bread and was made to pay for it all his life. Across thirty years and the barricades of Paris, he tries to be good while an inspector follows."],
+["Classics, History", "In a strict town, Hester Prynne must wear a red letter for her sin and will not say who shared it. The man in question stands very close by, and it is eating him alive."]];
+const BOOKS=[["Dracula","Bram Stoker",418,"oxblood","bat"],["Carmilla","Sheridan Le Fanu",130,"plum"],["Jane Eyre","Charlotte Brontë",532,"forest"],["The Moonstone","Wilkie Collins",512,"navy","moon"],["Faust","J. W. von Goethe",260,"walnut"],["Wuthering Heights","Emily Brontë",416,"slate"],["The Odyssey","Homer",540,"teal","eye"],["Macbeth","Shakespeare",160,"ink"],["Frankenstein","Mary Shelley",280,"olive"],["Paradise Lost","John Milton",453,"oxblood"],["The Raven","Edgar Allan Poe",140,"ink","moon"],["Villette","Charlotte Brontë",573,"rust"],["The Phantom of the Opera","Gaston Leroux",360,"navy"],["Persuasion","Jane Austen",249,"tan"],["Grimm's Fairy Tales","Jacob & Wilhelm Grimm",610,"forest","key"],["Dorian Gray","Oscar Wilde",254,"mustard"],["Inferno","Dante",490,"oxblood","sun"],["The Time Machine","H. G. Wells",118,"slate"],["Crime and Punishment","Fyodor Dostoevsky",671,"walnut"],["Emma","Jane Austen",474,"teal"],["Moby-Dick","Herman Melville",720,"navy","sun"],["The Turn of the Screw","Henry James",128,"plum"],["The Secret Garden","F. H. Burnett",331,"forest","key"],["Hamlet","Shakespeare",342,"ink"],["Northanger Abbey","Jane Austen",236,"rust"],["The Woman in White","Wilkie Collins",672,"slate","moon"],["The Iliad","Homer",683,"mustard"],["Great Expectations","Charles Dickens",544,"olive"],["Les Misérables","Victor Hugo",1200,"navy"],["The Scarlet Letter","Nathaniel Hawthorne",279,"oxblood","eye"]].map(([t,a,p,c,em],i)=>({t,a,p,c:CLOTH[c],em,asp:1.42+((i*37)%23)/100,g:ABOUT[i][0].split(", "),d:ABOUT[i][1],read:i?[0,0,64,0,12,100,0,41,0,83,0,100,27,0,0,58,0,91][i*7%18]:37}));
+const key_=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),titleKey=b=>key_(b.t).replace(/^the /,"");
+const SHELF=[BOOKS,[...BOOKS].sort((a,b)=>(b===BOOKS[0])-(a===BOOKS[0])||(b.read%100>0)-(a.read%100>0)),[...BOOKS].sort((a,b)=>key_(a.a.split(" ").pop()).localeCompare(key_(b.a.split(" ").pop()))),[...BOOKS].sort((a,b)=>a.g[0].localeCompare(b.g[0]))]; // Home, Recent, Series, Genres
+const library=()=>found?found.books:SHELF[chip];
 const SERIF='"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif',SANS='"Noto Sans","Roboto Condensed","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif',GILT="#dcb974";
 function emblem(x,k,s){ // gilt stamps for the covers, centred on 0,0, about 2s across
   x.lineWidth=s*.045;x.lineCap=x.lineJoin="round";x.strokeStyle=x.fillStyle=GILT;const arc=(a,b,r,f=0,t=7)=>{x.beginPath();x.arc(a,b,r,f,t)},rays=(a,b,n,skip)=>{for(let i=0;i<n;i++){if(skip&&skip(i))continue;const t=i/n*Math.PI*2,r=i%2?b*.86:b;x.beginPath();x.moveTo(Math.sin(t)*a,-Math.cos(t)*a);x.lineTo(Math.sin(t)*r,-Math.cos(t)*r);x.stroke()}},star=(a,b,r)=>{x.beginPath();for(let i=0;i<8;i++){const t=i*Math.PI/4,q=i%2?r*.28:r;x[i?"lineTo":"moveTo"](a+Math.sin(t)*q,b-Math.cos(t)*q)}x.fill()};
@@ -701,22 +745,24 @@ function strip(){const own=shelfPic(S.T.plank),mid=own||PLUGIN.oak;if(!mid)retur
 function plank(r){const s=strip();if(s)g.drawImage(s,0,r.top+RH-PLANK*2);else{g.fillStyle="#b08050";g.fillRect(PX,r.top+RH-PLANK,PW,PLANK)}}
 
 // --- the panel and tabs over the shelves, and the page bar ---
-function chrome(){
+const NAMES=["HOME","RECENT","SERIES","GENRES"],SLIDE=480,CELLS=[82,224,273,252,274,83],ramp=(t,a,b)=>{const v=clamp((t-a)/(b-a),0,1);return v*v*(3-2*v)};
+function chrome(t=home?0:1){ // t: 0 with the card down, 1 with it slid up to the thin status line (_buildExpandedStrip)
   const fg=night?"#f2f2f2":"#000",bg=night?"#101012":"#fff",ui=(w,s)=>{g.font=`${w} ${s}px ${SANS}`},line=(x,y,w,h)=>{g.fillStyle=fg;g.fillRect(x,y,w,h)};
-  g.textBaseline="alphabetic";g.fillStyle=night?"rgba(16,16,18,.84)":"rgba(255,255,255,.87)";g.fillRect(18,18,W-36,home?626:66);g.fillRect(18,H-88,W-36,70);
-  const ty=home?572:24,th=53;
-  if(home){const b=BOOKS[0];g.fillStyle="rgba(0,0,0,.45)";g.beginPath();g.roundRect(53,53,310,476,6);g.fill();g.save();g.beginPath();g.roundRect(45,45,310,476,6);g.clip();g.drawImage(cover(b,310,476),45,45);g.restore();g.strokeStyle="#000";g.lineWidth=2;g.beginPath();g.roundRect(45,45,310,476,6);g.stroke();
-    const x=400,r=W-38;g.fillStyle=fg;g.textAlign="left";ui(600,25);g.fillText("11:30 PM",x,65);g.textAlign="right";g.fillText("79%",r,65);line(x,77,r-x,1);g.textAlign="left";ui(700,58);g.fillText(b.t,x,142);g.font=`italic 500 36px ${SERIF}`;g.fillText(b.a,x,194);ui(400,27);
-    wrap(g,"A young solicitor travels to a castle in Transylvania to help its owner buy a house in England. He soon learns that the Count never eats, casts no reflection, and has no plan to let his guest leave. Told through diaries, letters and telegrams, it is the book every later vampire had to answer to.",r-x).slice(0,6).forEach((t,i)=>g.fillText(t,x,246+i*35.500));
-    let cx=x;for(const t of ["GOTHIC","CLASSICS","HORROR"]){ui(600,23);const w=g.measureText(t).width+32;g.strokeStyle=fg;g.lineWidth=1.5;g.beginPath();g.roundRect(cx,452-15,w,44,10);g.stroke();g.fillText(t,cx+16,452+15);cx+=w+10}
-    ui(600,23);g.fillText("37%",x,522);g.beginPath();g.roundRect(x+56,503,r-x-56-74,24,12);g.stroke();g.fillStyle=night?"#9a9a9e":"#7d7d82";g.beginPath();g.roundRect(x+58,505,(r-x-130)*.37,20,10);g.fill();g.fillStyle=fg;g.textAlign="right";g.fillText("03:39",r,522)}
-  const cells=[82,224,273,252,274,83];let x=38;g.fillStyle=bg;g.fillRect(38,ty,W-76,th);g.fillStyle=night?"#f2f2f2":"#000";g.fillRect(38,ty,cells[0]+cells[1],th);if(home){g.beginPath();g.moveTo(38,ty+1);g.lineTo(79,ty-13);g.lineTo(120,ty+1);g.fill()}
-  g.strokeStyle=fg;g.lineWidth=1.500;g.strokeRect(38.500,ty+.5,W-77,th);g.textAlign="center";ui(700,26);cells.forEach((w,i)=>{if(i>0){g.fillStyle=i===1?bg:fg;g.fillRect(x,ty,1.500,th)}const c=x+w/2,t=["","HOME","RECENT","SERIES","GENRES",""][i];g.fillStyle=i<2?bg:fg;if(t)g.fillText(t,c,ty+36);
-    if(!i){g.beginPath();g.moveTo(c,ty+20);g.quadraticCurveTo(c-7,ty+15,c-15,ty+17);g.lineTo(c-15,ty+36);g.quadraticCurveTo(c-7,ty+34,c,ty+38);g.quadraticCurveTo(c+7,ty+34,c+15,ty+36);g.lineTo(c+15,ty+17);g.quadraticCurveTo(c+7,ty+15,c,ty+20);g.fill();g.fillStyle=fg;g.fillRect(c-1,ty+20,2,16)}
-    if(i===5){g.lineWidth=4;g.beginPath();g.arc(c-3,ty+24,9,0,7);g.moveTo(c+4,ty+31);g.lineTo(c+12,ty+39);g.stroke()}x+=w});
-  const y=H-53;g.strokeStyle=fg;g.lineWidth=3;g.lineCap="butt";const go=(...p)=>{g.beginPath();for(const [a,b] of p)g[a==="M"?"moveTo":"lineTo"](...b);g.stroke()};for(const d of [-14,0,14])go(["M",[65,y+d]],["L",[120,y+d]]);
+  const th=53,ty=Math.round(572-SLIDE*t);
+  g.textBaseline="alphabetic";g.fillStyle=night?"rgba(16,16,18,.84)":"rgba(255,255,255,.87)";g.fillRect(18,18,W-36,ty+54);g.fillRect(18,H-88,W-36,70);
+  if(t<.9){g.save();g.beginPath();g.rect(18,18,W-36,ty-32);g.clip();g.globalAlpha=1-ramp(t,.5,.9);g.translate(0,ty-572);const b=hero||BOOKS[0];g.fillStyle="rgba(0,0,0,.45)";g.beginPath();g.roundRect(53,53,310,476,6);g.fill();g.save();g.beginPath();g.roundRect(45,45,310,476,6);g.clip();g.drawImage(cover(b,310,476),45,45);g.restore();g.strokeStyle="#000";g.lineWidth=2;g.beginPath();g.roundRect(45,45,310,476,6);g.stroke();
+    const x=400,r=W-38;g.fillStyle=fg;g.textAlign="left";ui(600,25);g.fillText("11:30 PM",x,65);g.textAlign="right";g.fillText("79%",r,65);line(x,77,r-x,1);g.textAlign="left";{let f=58;do ui(700,f);while(g.measureText(b.t).width>r-x&&f-->36)}g.fillText(b.t,x,142);g.font=`italic 500 36px ${SERIF}`;g.fillText(b.a,x,194);ui(400,27);
+    wrap(g,b.d,r-x).slice(0,6).forEach((t,i)=>g.fillText(t,x,246+i*35.500));
+    let cx=x;for(const t of b.g.map(t=>t.toUpperCase())){ui(600,23);const w=g.measureText(t).width+32;g.strokeStyle=fg;g.lineWidth=1.5;g.beginPath();g.roundRect(cx,452-15,w,44,10);g.stroke();g.fillText(t,cx+16,452+15);cx+=w+10}
+    ui(600,23);g.fillText(b.read?b.read+"%":"New",x,522);g.beginPath();g.roundRect(x+66,503,r-x-66-74,24,12);g.stroke();if(b.read){g.fillStyle=night?"#9a9a9e":"#7d7d82";g.beginPath();g.roundRect(x+68,505,Math.max(20,(r-x-144)*b.read/100),20,10);g.fill()}g.fillStyle=fg;g.textAlign="right";const left=Math.round(b.p*(100-b.read)/120);g.fillText(String(fl(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0"),r,522);g.restore()}
+  if(t>.6){g.save();g.globalAlpha=ramp(t,.6,1);g.fillStyle=fg;ui(600,25);g.textAlign="left";g.fillText("11:30 PM",38,65);g.textAlign="right";g.fillText("79%",W-38,65);g.restore()}
+  const up=t<.5,mid=CELLS.slice(1,5).reduce((a,b)=>a+b),cells=found?[CELLS[0],mid,CELLS[5]]:CELLS,sel_=found?1:chip+1,at=38+cells.slice(0,sel_).reduce((a,b)=>a+b),on=i=>i===sel_||(!i&&up);let x=38;g.fillStyle=bg;g.fillRect(38,ty,W-76,th);g.fillStyle=fg;g.fillRect(at,ty,cells[sel_],th);if(up){g.fillRect(38,ty,CELLS[0],th);g.beginPath();g.moveTo(38,ty+1);g.lineTo(79,ty+1-14*(1-2*t));g.lineTo(120,ty+1);g.fill()}
+  g.strokeStyle=fg;g.lineWidth=1.500;g.strokeRect(38.500,ty+.5,W-77,th);g.textAlign="center";ui(700,26);cells.forEach((w,i)=>{if(i>0){g.fillStyle=on(i)&&on(i-1)?bg:fg;g.fillRect(x,ty,1.500,th)}const c=x+w/2,t=found?["",`‹  ${NAMES[chip]}  ›  “${found.q}”`,""][i]:["",...NAMES,""][i];g.fillStyle=on(i)?bg:fg;if(t)g.fillText(t,c,ty+36);
+    if(!i){g.beginPath();g.moveTo(c,ty+20);g.quadraticCurveTo(c-7,ty+15,c-15,ty+17);g.lineTo(c-15,ty+36);g.quadraticCurveTo(c-7,ty+34,c,ty+38);g.quadraticCurveTo(c+7,ty+34,c+15,ty+36);g.lineTo(c+15,ty+17);g.quadraticCurveTo(c+7,ty+15,c,ty+20);g.fill();g.fillStyle=on(i)?fg:bg;g.fillRect(c-1,ty+20,2,16)}
+    if(i===cells.length-1){g.lineWidth=4;g.beginPath();g.arc(c-3,ty+24,9,0,7);g.moveTo(c+4,ty+31);g.lineTo(c+12,ty+39);g.stroke()}x+=w});
+  const y=H-53;g.strokeStyle=fg;g.lineWidth=3;g.lineCap="butt";const go=(...p)=>{g.beginPath();for(const [a,b] of p)g[a==="M"?"moveTo":"lineTo"](...b);g.stroke()};if(pop&&pop.k==="menu"){go(["M",[75,y-17]],["L",[109,y+17]]);go(["M",[109,y-17]],["L",[75,y+17]])}else for(const d of [-14,0,14])go(["M",[65,y+d]],["L",[120,y+d]]);
   for(const [a,d,soft] of [[262,-1,1],[276,-1,1],[424,-1,1],[838,1,0],[990,1,0],[1004,1,0]]){g.globalAlpha=soft&&!page?.4:!soft&&page===pages()-1?.4:1;go(["M",[a-d*9,y-17]],["L",[a+d*9,y]],["L",[a-d*9,y+17]]);g.globalAlpha=1}
-  g.fillStyle=fg;ui(600,25);const shown=last.books||9,a=page?firstOn[page]??page*shown+1:1;firstOn[page+1]=a+shown;g.fillText(`${a}–${a+shown-1} of 250`,W/2,y+9);for(const q of [0,1])for(const z of [0,1])g.strokeRect(1144+q*30,y-17+z*20,22,13)}
+  g.fillStyle=fg;ui(600,25);g.fillText(shown.length?`${starts[page]+1}–${starts[page]+shown.length} of ${starts[starts.length-1]}`:"0 of 0",W/2,y+9);if(pop&&pop.k==="grid"){go(["M",[1153,y-17]],["L",[1187,y+17]]);go(["M",[1187,y-17]],["L",[1153,y+17]])}else for(const q of [0,1])for(const z of [0,1])g.strokeRect(1144+q*30,y-17+z*20,22,13)}
 
 const grip=o=>[o.x+o.w+5,o.up?o.y+o.h+5:o.y-5];
 const tints=new WeakMap();
@@ -730,44 +776,128 @@ function stand(b,face,foot){ // a book's size on this row, spine out or face out
   const h=spineHeight(STAND,b.asp);if(!face){const w=dp(spineWidthDp(b.p)*THICK);return{b,w,h,y:foot-h}}
   const ch=h-topEdgeHeight(h,b.asp),depth=clamp(fl(dp(spineWidthDp(b.p)*THICK)*VIEW_SIN),dp(3),fl(h*.15));return{b,face,w:fl(ch/b.asp+.5),h:ch+depth,ch,depth,y:foot-FOOT-ch-depth}}
 function fill(room,foot,next,faceAt){ // spines and covers until the room runs out
-  const out=[];let x=0;const fg=dp(12);for(let i=0;i<40;i++){const b=next(),face=!!(b.em&&faceAt(i)),o=stand(b,face,foot),gap=out.length?(face||out[out.length-1].face?fg:0):0;if(x+gap+o.w>room){if(face&&x+gap+stand(b,false,foot).w<=room){const q=stand(b,false,foot);q.gap=gap;out.push(q);x+=gap+q.w;continue}next(-1);break}o.gap=gap;out.push(o);x+=gap+o.w}return{out,w:x}}
-function draw(){
-  hits=[];g.setTransform(1,0,0,1,0,0);g.imageSmoothingQuality="high";
-  const w_=wall(S.T[night?"night":"day"]||S.T.day);tint(w_);g.fillStyle=night?"#1c1c1f":"#fff";g.fillRect(0,0,W,H);if(w_)g.drawImage(w_,0,0,W,H);
-  $("pg").textContent=`Page ${page+1} of ${pages()}`;
-  const low=n=>mode(S.P[n].s)==="sit",rows=[];  // dangling pieces go on the upper shelves, where their legs show
-  let mine=deck().slice(page*PER,page*PER+PER);if(!drag)mine.sort((a,b)=>low(b)-low(a));else mine=drag.mine;last=mine;let bi=page*13+seed*7+1,total=0;
-  const next=d=>{if(d){bi+=d;return}return BOOKS[bi++%BOOKS.length]};
+  const out=[];let x=0;const fg=dp(12);for(let i=0;i<40;i++){const b=next();if(!b)break;const face=!!(b.em&&faceAt(i)),o=stand(b,face,foot),gap=out.length?(face||out[out.length-1].face?fg:0):0;if(x+gap+o.w>room){if(face&&x+gap+stand(b,false,foot).w<=room){const q=stand(b,false,foot);q.gap=gap;out.push(q);x+=gap+q.w;continue}next(-1);break}o.gap=gap;out.push(o);x+=gap+o.w}return{out,w:x}}
+function backdrop(){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.imageSmoothingQuality="high";
+  const w_=wall(S.T[night?"night":"day"]||S.T.day);tint(w_);g.fillStyle=night?"#1c1c1f":"#fff";g.fillRect(0,0,W,H);if(w_)g.drawImage(w_,0,0,W,H);}
+function plan(pg,from){ // the rows of one page: its pieces, and books from number `from` on
+  const low=n=>mode(S.P[n].s)==="sit",rows=[],books=library();  // dangling pieces go on the upper shelves, where their legs show
+  let mine=deck().slice(pg*PER,pg*PER+PER);if(drag&&pg===page)mine=drag.mine;else mine.sort((a,b)=>low(b)-low(a));let bi=from,n=0;
+  const next=d=>{if(d){bi+=d;return}return found?books[bi++]:books[(bi+++1+seed*7)%books.length]};
   for(let r=0;r<ROWS;r++){
-    const top=Y0+r*(RH+GAP),foot=top+STAND,a=mine[r*2],b=mine[r*2+1],pa=a&&place(a,r),pb=b&&place(b,r),room=o=>o?o.w+2*o.p:0,free_=Math.max(0,PW-2*U-room(pa)-room(pb)),odd=(r+page+seed)%2;
+    const top=Y0+r*(RH+GAP),foot=top+STAND,a=mine[r*2],b=mine[r*2+1],pa=a&&place(a,r),pb=b&&place(b,r),room=o=>o?o.w+2*o.p:0,free_=Math.max(0,PW-2*U-room(pa)-room(pb)),odd=(r+pg+seed)%2;
     // one shelf reads books, piece, books, piece; the next one the other way round
     const g1=fill(pa?free_*(odd?.56:.44):free_,foot,next,i=>!i),g2=pa?fill(free_-g1.w,foot,next,i=>i===(odd?2:3)):{out:[],w:0},seq=odd?[pa,...g1.out,pb,...g2.out]:[...g1.out,pa,...g2.out,pb];
-    total+=g1.out.length+g2.out.length;const wide=g1.w+g2.w+room(pa)+room(pb);let x=PX+Math.max(U,(PW-wide)/2),first=true;const out=[];
+    n+=g1.out.length+g2.out.length;const wide=g1.w+g2.w+room(pa)+room(pb);let x=PX+Math.max(U,found?0:(PW-wide)/2),first=true;const out=[];
     for(const o of seq){if(!o)continue;if(o.n){x+=o.p;o.x=Math.round(clamp(x,PX,Math.max(PX,PX+PW-o.w)));x+=o.w+o.p;first=true}else{x+=first?0:o.gap;o.x=Math.round(x);x+=o.w;first=false}out.push(o)}
     rows.push({top,foot,out})}
-  last.books=total;
+  return{rows,mine,n}}
+function planAll(){starts=[0];let mine;const count=found?30:pages();for(let p=0;p<count;p++){if(found&&p&&starts[p]>=found.books.length)break;const q=plan(p,starts[p]);if(p===page)mine=q;starts.push(starts[p]+q.n);if(found&&!q.n)break}
+  if(!mine){page=0;mine=plan(0,0)}return mine}
+function shelves(){hits=[];const{rows,mine}=planAll();last=mine;
+  shown=rows.flatMap(r=>r.out.filter(o=>o.b));
+  if(lifted){const same=shown.filter(o=>o.b===lifted.b),o=same[lifted.page===page&&lifted.home===home?lifted.nth:0];if(o){o.y-=3*U-fl(U*.8);o.up_=true}} // plankLift
   const piece=(o,y0=0,y1=H)=>{g.save();g.beginPath();g.rect(0,y0,W,y1-y0);g.clip();if(o.inv)g.filter="invert(1)";if(o.flip){g.translate(o.x+o.w,o.y);g.scale(-1,1);g.drawImage(o.img,0,0,o.w,o.h)}else g.drawImage(o.img,o.x,o.y,o.w,o.h);g.restore();if(!hits.includes(o))hits.push(o)};
-  const ceil=home?644:84;
+  const ceil=home?644:164;
   // behindAbove: hanging pieces, and tall ones that reach past their row, go behind the shelf above
   rows.forEach((r,i)=>{for(const o of r.out)if(o.n&&(o.up||(i&&o.y<r.top)))piece(o,ceil)});
   for(const r of rows){plank(r);shadows(r);for(const o of r.out)if(o.n&&!o.up&&!o.front)piece(o,Math.max(ceil,r===rows[0]?0:r.top));for(const o of r.out)if(o.b)o.face?faceOut(o):spine(o)}
-  for(const r of rows)for(const o of r.out)if(o.front)piece(o,ceil);
-  chrome();
-  if(!S.order.length){g.font="600 34px "+FONT;const t="Add a picture to put it on your shelf",w=g.measureText(t).width+72,y=home?1002:800;g.shadowColor="rgba(0,0,0,.25)";g.shadowBlur=30;g.fillStyle=BLUE;g.beginPath();g.roundRect((W-w)/2,y-44,w,88,44);g.fill();g.shadowBlur=0;g.shadowColor="transparent";g.fillStyle="#fff";g.textAlign="center";g.fillText(t,W/2,y+12)}
-  if(grey){const im=g.getImageData(0,0,W,H),d=im.data;for(let i=0;i<d.length;i+=4){const v=Math.round((d[i]*.299+d[i+1]*.587+d[i+2]*.114)/17)*17;d[i]=d[i+1]=d[i+2]=v}g.putImageData(im,0,0)}
-  const o=hits.find(h=>h.n===sel);if(o){g.strokeStyle=BLUE;g.lineWidth=4;g.strokeRect(o.x-5,o.y-5,o.w+10,o.h+10);const [x,y]=grip(o);g.beginPath();g.arc(x,y,16,0,7);g.fillStyle=BLUE;g.fill();g.strokeStyle="#fff";g.lineWidth=5;g.stroke()}}
+  for(const r of rows)for(const o of r.out)if(o.front)piece(o,ceil)}
+const greys=()=>{if(grey){const im=g.getImageData(0,0,W,H),d=im.data;for(let i=0;i<d.length;i+=4){const v=Math.round((d[i]*.299+d[i+1]*.587+d[i+2]*.114)/17)*17;d[i]=d[i+1]=d[i+2]=v}g.putImageData(im,0,0)}};
+function draw(){
+  $("pg").textContent=`Page ${page+1} of ${pages()}`;backdrop();
+  if(slide){const t=slide.t;for(const [im,y,a] of [[slide.down,-SLIDE*t,1-ramp(slide.mix,.5,1)],[slide.up,SLIDE*(1-t),ramp(slide.mix,0,.6)]])if(a){g.globalAlpha=a;g.drawImage(im,0,y)}g.globalAlpha=1;chrome(t);greys();return}
+  shelves();chrome();overlay();
+  if(!S.order.length&&!pop){g.font="600 34px "+FONT;const t="Add a picture to put it on your shelf",w=g.measureText(t).width+72,y=home?1002:800;g.shadowColor="rgba(0,0,0,.25)";g.shadowBlur=30;g.fillStyle=BLUE;g.beginPath();g.roundRect((W-w)/2,y-44,w,88,44);g.fill();g.shadowBlur=0;g.shadowColor="transparent";g.fillStyle="#fff";g.textAlign="center";g.fillText(t,W/2,y+12)}
+  greys();
+  const o=!pop&&hits.find(h=>h.n===sel);if(o){g.strokeStyle=BLUE;g.lineWidth=4;g.strokeRect(o.x-5,o.y-5,o.w+10,o.h+10);const [x,y]=grip(o);g.beginPath();g.arc(x,y,16,0,7);g.fillStyle=BLUE;g.fill();g.strokeStyle="#fff";g.lineWidth=5;g.stroke()}}
 let drag=null,last=[];
 const pos=(e,c)=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
 function over(x,y){const o=hits.find(h=>h.n===sel);if(o){const [a,b]=grip(o);if(Math.abs(x-a)<26&&Math.abs(y-b)<26)return{k:"size",o}}const h=[...hits].reverse().find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h);return h?{k:"move",o:h}:null}
-cv.onclick=()=>{if(!S.order.length)$("add").click()};
-cv.onpointerdown=e=>{if(!S.order.length||e.button)return;const [x,y]=pos(e,cv),h=over(x,y);if(!h){if(sel){sel=null;refresh()}return}
+// what the parts of the page do on the Kindle (onSwipeShelvesUp/Down, SwipeNextPage, _buildPaginationFooter, ChipBar)
+function spot(x,y){const ty=home?572:572-SLIDE;
+  if(y<ty-14)return"card";if(y<ty+72){if(found)return x<38+CELLS[0]?"books":x<38+PW-CELLS[5]?"back":"search";let a=38;for(let i=0;i<6;i++)if(x<(a+=CELLS[i])||i===5)return["books",0,1,2,3,"search"][i]}
+  if(y<H-88)return null;return x<190?"menu":x<350?"first":x<500?"prev":x<765?"jump":x<915?"next":x<1085?"last":"grid"}
+const bookAt=(x,y)=>shown.findIndex(o=>x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h)+1;
+const turns={first:()=>0,prev:()=>page-1,next:()=>page+1,last:()=>pages()-1},goPage=p=>{p=clamp(p,0,pages()-1);if(p!==page){page=p;refresh()}};
+const live=k=>turns[k]?clamp(turns[k](),0,pages()-1)!==page:k==="card"?!home:k==="books"?!home||!!lifted:k!==chip;
+function tap(k){if(turns[k])goPage(turns[k]());else if(k==="card")setHome(true);else if(k==="books"){hero=BOOKS[0];lifted=null;home?refresh():setHome(true)}
+  else if(k==="back"){found=null;page=0;refresh()}else if(k==="menu"||k==="grid"||k==="search"||k==="jump")show_({k,text:"",on:false});else if(k!==chip){chip=k;page=0;hero=BOOKS[0];lifted=null;refresh()}}
+function tapBook(i){const o=shown[i];hero=o.b;lifted={b:o.b,page,home,nth:shown.slice(0,i).filter(q=>q.b===o.b).length};home?refresh():setHome(true)} // into the card, never opened
+function beginSlide(){ // both pages are drawn once, then only moved
+  const was=[home,page,hits,last,g,shown,starts],at=starts[page],made={};slide={t:home?0:1,mix:home?0:1,page:{}};pop=null;
+  for(const h of [true,false]){home=h;layout();if(h===was[0])page=was[1];else if(sel&&!found)page=Math.floor(deck().indexOf(sel)/PER);else{page=0;planAll();page=Math.max(0,starts.findLastIndex((n,i)=>n<=at&&i<starts.length-1))}
+    const c=canvas(W,H);g=ctx(c);g.imageSmoothingQuality="high";shelves();slide.page[h]=page;made[h]=c}
+  [home,page,hits,last,g,shown,starts]=was;layout();slide.down=made[true];slide.up=made[false];
+  const s=slide,t0=performance.now();if(home)(function blend(){if(slide!==s||s.mix===1||s.back)return;s.mix=Math.min(1,(performance.now()-t0)/180);if(view==="shelf")draw();requestAnimationFrame(blend)})()}
+function endSlide(h){const s=slide,from=s.t,mix=s.mix,to=h?0:1,ms=matchMedia("(prefers-reduced-motion:reduce)").matches?0:120+220*Math.abs(to-from);let t0;s.back=h;press("home",h?"1":"0");
+  const go=now=>{t0??=now;const k=ms?clamp((now-t0)/ms,0,1):1;s.t=from+(to-from)*(1-(1-k)**3);if(h)s.mix=mix*(1-k);if(k<1){if(view==="shelf")draw();requestAnimationFrame(go);return}slide=null;if(h!==home){home=h;layout();page=clamp(s.page[h],0,pages()-1)}refresh()};requestAnimationFrame(go)}
+function setHome(h){if(slide||h===home)return;beginSlide();endSlide(h)}
+let held=null; // a press that is not on a piece: a tap, or a swipe
+function letGo(e,stop){const d=held;held=null;cv.style.cursor="";const [x,y]=pos(e,cv);
+  if(d.pop){if(!stop&&pop===d.pop){if(pop.slide&&pop.slid){pop.slid=false;return}const u=under(x,y);u?u.f(x,y):Math.hypot(x-d.x,y-d.y)<30&&!inside(x,y)&&show_(null)}return}
+  if(d.way==="up"){if(!slide)return;const moved=slide.t-(home?0:1);endSlide(!stop&&Math.abs(moved)>.15?!home:home)}
+  else if(stop)return;else if(d.way==="side"){if(Math.abs(x-d.x)>60)goPage(page+(x<d.x?1:-1))}
+  else if(!d.way){const b=d.k===null&&bookAt(x,y);if(d.k!==null)tap(d.k);else if(!S.order.length&&!b)$("add").click();else{sel=null;b?tapBook(b-1):refresh()}}}
+function swipe(x,y){const d=held,dx=x-d.x,dy=y-d.y;if(!d.way){if(Math.hypot(dx,dy)<14)return;d.way=Math.abs(dx)>Math.abs(dy)?"side":"up";d.from=dy}
+  if(d.way!=="up")return;if(!slide){if(home?dy>=0:dy<=0)return;beginSlide()}cv.style.cursor="grabbing";slide.t=clamp((home?0:1)-(dy-d.from)/SLIDE,0,1);refresh()}
+
+// --- what opens on top of the page: the menu, search, jump and the grid's panels ---
+// bookshelf_start_menu(_model).lua, _openSearchDialog, _openPageJump and bookshelf_micro_fullscreen.lua
+let spots=[],boxes=[],bright=10,wifi=true;
+const under=(x,y)=>[...spots].reverse().find(o=>x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h),inside=(x,y)=>boxes.some(o=>x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h);
+function show_(p){pop=p;refresh()}
+const ICON={calendar:"M4 6h16v14H4zM4 10.5h16M8 3.500v4M16 3.500v4",bookmark:"M7 3.500h10v17l-5-4-5 4z",folder:"M3 6h6l2 2.500h10V19H3z",wifi:"M3 9.500a13 13 0 0 1 18 0M6 13a8.500 8.500 0 0 1 12 0M9 16.300a4.200 4.200 0 0 1 6 0M12 19.500h.01",night:"M19.500 14.500A8 8 0 1 1 10 4.500a6.500 6.500 0 0 0 9.500 10z",sleep:"M12 3v8M7.500 6a8 8 0 1 0 9 0",shot:"M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4",light:"M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.600 1.600M17.400 17.400L19 19M19 5l-1.600 1.600M6.600 17.400L5 19",fresh:"M19.500 9A8 8 0 1 0 20 13M20 4v5h-5",battery:"M3 8h16v8H3zM21.500 11v2M6 11v2h7v-2z"};
+const MENU=[["calendar","Reading calendar",()=>show_({k:"calendar"})],["bookmark","Bookmark browser",()=>show_({k:"marks"})],["folder","Tools",()=>{pop.on=!pop.on;refresh()}],["wifi","Wi-Fi connection",()=>{wifi=!wifi;refresh()},()=>wifi],["night","Night mode",()=>{const n=night?"0":"1";show_(null);document.querySelector(`[data-night="${n}"]`).click()},()=>night],null,["sleep","Sleep",()=>show_({k:"sleep"})]];
+const TOOLS=[["shot","Screenshot",()=>{pop=null;draw();const raw_=atob(cv.toDataURL().split(",")[1]),b=new Blob([Uint8Array.from(raw_,c=>c.charCodeAt(0))],{type:"image/png"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=(S.meta.name||folder||"Shelf").replace(/[\\/:*?"<>|]/g,"")+" preview.png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say("A picture of the preview is in your Downloads.")}],["light","Frontlight",()=>show_({k:"light"})],["fresh","Full screen refresh",()=>{const p={k:"black"};show_(p);setTimeout(()=>{if(pop===p)show_(null)},matchMedia("(prefers-reduced-motion:reduce)").matches?0:180)}],["battery","Battery statistics",()=>show_({k:"battery"})]];
+const ink=()=>night?"#f2f2f2":"#000",paper=()=>night?"#101012":"#fff",dim_=()=>night?"#a5a5aa":"#5c5c61",type_=(t,x,y,w=400,s=34,al="left",c=ink(),f=SANS)=>{g.font=`${w} ${s}px ${f}`;g.textAlign=al;g.fillStyle=c;g.fillText(t,x,y)};
+const hit_=(x,y,w,h,f)=>spots.push({x,y,w,h,f});
+function panelBox(x,y,w,h){boxes.push({x,y,w,h});g.fillStyle="rgba(0,0,0,.28)";g.fillRect(x+8,y+8,w,h);g.fillStyle=ink();g.fillRect(x,y,w,h);g.fillStyle=paper();g.fillRect(x+4,y+4,w-8,h-8)}
+function button_(x,y,w,h,t,f,strong){g.fillStyle=strong?ink():paper();g.fillRect(x,y,w,h);g.strokeStyle=ink();g.lineWidth=2;g.strokeRect(x,y,w,h);type_(t,x+w/2,y+h/2+11,600,31,"center",strong?paper():ink());hit_(x,y,w,h,f)}
+function card_(title,w,h,y=(H-h)/2){const x=(W-w)/2;panelBox(x,y,w,h);type_(title,x+44,y+74,700,40);g.lineWidth=4;g.strokeStyle=ink();g.beginPath();g.moveTo(x+w-74,y+44);g.lineTo(x+w-46,y+72);g.moveTo(x+w-46,y+44);g.lineTo(x+w-74,y+72);g.stroke();hit_(x+w-110,y+10,100,100,()=>show_(null));return[x+44,y+104,w-88]}
+function rows_(list,x,y,w){for(const r of list){if(!r){g.fillStyle=dim_();g.fillRect(x+24,y+9,w-48,2);y+=20;continue}const [i,t,f,on]=r,m=y+42;
+  g.save();g.translate(x+26,m-22);g.scale(1.85,1.85);g.strokeStyle=ink();g.lineWidth=1.7;g.lineCap=g.lineJoin="round";g.stroke(new Path2D(ICON[i]));g.restore();type_(t,x+92,m+13,400,36);
+  if(on){const v=on();g.strokeStyle=ink();g.lineWidth=3;g.strokeRect(x+w-64,m-17,34,34);if(v){g.lineWidth=5;g.beginPath();g.moveTo(x+w-57,m);g.lineTo(x+w-49,m+9);g.lineTo(x+w-36,m-9);g.stroke()}}
+  if(i==="folder"){g.strokeStyle=ink();g.lineWidth=4;g.beginPath();g.moveTo(x+w-52,m-12);g.lineTo(x+w-40,m);g.lineTo(x+w-52,m+12);g.stroke()}hit_(x,y,w,84,f);y+=84}}
+function streak(x,y,w){type_("READING STREAK",x,y+26,600,23,"left",dim_());type_("12 days",x,y+80,700,48);const d=(new Date().getDay()+6)%7;for(let i=0;i<7;i++){const a=x+w-7*38+i*38+6;g.strokeStyle=ink();g.lineWidth=2;g.fillStyle=ink();g[i<=d?"fillRect":"strokeRect"](a,y+50,26,26);type_("MTWTFSS"[i],a+13,y+38,600,19,"center",dim_())}}
+const KEYS=["1234567890","qwertyuiop","asdfghjkl","zxcvbnm"];
+function keyboard(){const kh=96,y0=H-kh*5-12;boxes.push({x:0,y:y0,w:W,h:H-y0});g.fillStyle=night?"#2a2a2d":"#d9d9dc";g.fillRect(0,y0,W,H-y0);const k=(t,x,y,w,f)=>{g.fillStyle=paper();g.beginPath();g.roundRect(x+5,y+5,w-10,kh-10,8);g.fill();type_(t,x+w/2,y+60,400,t.length>1?30:40,"center");hit_(x,y,w,kh,f)},kw=(W-24)/10;
+  KEYS.forEach((r,j)=>[...r].forEach((c,i)=>k(c,12+(10-r.length)/2*kw-(j===3?kw*.5:0)+i*kw,y0+6+j*kh,kw,()=>put(c))));k("Delete",12+8*kw,y0+6+3*kh,kw*2,()=>put(null));k("Hide",12,y0+6+4*kh,kw*2,()=>show_(null));k("space",12+2*kw,y0+6+4*kh,kw*6,()=>put(" "));k("Enter",12+8*kw,y0+6+4*kh,kw*2,enter);return y0}
+function put(c){pop.text=c===null?[...pop.text].slice(0,-1).join(""):pop.text.length<40?pop.text+c:pop.text;pop.bad="";refresh()}
+function enter(){(pop.k==="search"?search:jump)()}
+function search(){const q=pop.text.trim();if(!q)return;const k=key_(q),books=BOOKS.filter(b=>[b.t,b.a,...b.g].some(t=>key_(t).includes(k)));if(!books.length){pop.bad=`No books found for “${q}”`;refresh();return}found={q,books};page=0;sel=null;show_(null)}
+const pageOf=n=>Math.max(0,starts.findLastIndex((a,i)=>a<=n&&i<starts.length-1));
+function jump(){const t=pop.text.trim(),n=+t,all_=starts[starts.length-1];if(!t)return;if(!/^\d+$/.test(t)){letter();return}if(n<1||n>all_){pop.bad=`Book must be between 1 and ${all_}`;refresh();return}page=pageOf(n-1);show_(null)}
+function letter(){const t=key_(pop.text.trim());if(!t||/^\d+$/.test(t))return;const L=library(),all_=starts[starts.length-1];for(let i=0;i<all_;i++){const b=found?L[i]:L[(i+1+seed*7)%L.length];if(titleKey(b).startsWith(t)||key_(b.t).startsWith(t)){page=pageOf(i);hero=b;lifted={b,nth:0};show_(null);return}}pop.bad=`No title starts with “${pop.text.trim()}”`;refresh()}
+function askBox(title,note,hint,rows){const y0=keyboard(),h=330+rows.length*104+(note?44:0),[x,y,w]=card_(title,1010,h,Math.max(40,(y0-h)/2));let b=y;if(note){type_(note,x,b+16,400,30,"left",dim_());b+=44}
+  g.strokeStyle=ink();g.lineWidth=3;g.strokeRect(x,b,w,84);g.font=`400 38px ${SANS}`;const tw=g.measureText(pop.text).width;type_(pop.text||hint,x+22,b+56,400,38,"left",pop.text?ink():dim_());g.fillStyle=ink();g.fillRect(x+22+(pop.text?tw+3:-4),b+18,3,48);
+  if(pop.bad)type_(pop.bad,x,b+126,600,29);b+=148;for(const r of rows){const bw=(w-20*(r.length-1))/r.length;r.forEach(([t,f,s],i)=>button_(x+i*(bw+20),b,bw,84,t,f,s));b+=104}}
+function quote(x,y,w,h){type_("QUOTE OF THE DAY",x,y+26,600,23,"left",dim_());g.font=`italic 400 46px ${SERIF}`;wrap(g,"“It was the best of times, it was the worst of times.”",w).forEach((t,i)=>type_(t,x,y+104+i*60,"italic 400",46,"left",ink(),SERIF));type_("Charles Dickens, A Tale of Two Cities",x,y+h-8,400,28,"left",dim_())}
+function clock(x,y,r){g.strokeStyle=ink();g.lineWidth=5;g.lineCap="round";g.beginPath();g.arc(x,y,r,0,7);g.stroke();const hand=(a,l0,l1,w)=>{g.lineWidth=w;g.beginPath();g.moveTo(x+Math.sin(a)*l0,y-Math.cos(a)*l0);g.lineTo(x+Math.sin(a)*l1,y-Math.cos(a)*l1);g.stroke()};for(let i=0;i<12;i++)hand(i*Math.PI/6,r*.84,r*.92,i%3?2:5);hand(11.500*Math.PI/6,0,r*.5,9);hand(Math.PI,0,r*.76,5);g.lineCap="butt"}
+function overlay(){spots=[];boxes=[];if(!pop){shade();return}const k=pop.k;g.textBaseline="alphabetic";
+  if(k==="black"){g.fillStyle="#000";g.fillRect(0,0,W,H);return}
+  if(k==="sleep"){g.drawImage(cover(hero||BOOKS[0],W,H),0,0,W,H);hit_(0,0,W,H,()=>show_(null));return}
+  if(k==="menu"){const h=8+130+84*6+20+10,y=H-96-h,w=600;panelBox(18,y,w,h);streak(44,y+18,w-52);hit_(18,y,w,130,MENU[0][2]);g.fillStyle=dim_();g.fillRect(42,y+134,w-48,2);rows_(MENU,22,y+142,w-8);if(pop.on){const ty=y+142+84*2;panelBox(14+w,ty-4,520,84*4+8);rows_(TOOLS,18+w,ty,512)}}
+  if(k==="search")askBox("Search library","","title, author, genre…",[[["Cancel",()=>show_(null)],["Search",search,1]]]);
+  if(k==="jump"){const n=starts[starts.length-1];askBox("Enter text, letter or book number",`(a - z) or (1 - ${n})`,String(starts[page]+1),[[["Search…",()=>show_({k:"search",text:pop.text})],["Go to letter",letter]],[["Cancel",()=>show_(null)],["Go to book",jump,1]]])}
+  if(k==="grid"){const w_=wall(S.T[night?"night":"day"]||S.T.day);g.fillStyle=paper();g.fillRect(0,0,W,H-88);if(w_){g.save();g.beginPath();g.rect(0,0,W,H-88);g.clip();g.drawImage(w_,0,0,W,H);g.restore()}
+    const cell=(x,y,w,h)=>{g.fillStyle=night?"rgba(16,16,18,.9)":"rgba(255,255,255,.92)";g.beginPath();g.roundRect(x,y,w,h,14);g.fill();boxes.push({x,y,w,h})};cell(38,60,380,380);clock(228,250,150);cell(438,60,788,380);quote(480,88,704,324);cell(38,460,1188,160);streak(80,480,1104);hit_(38,460,1188,160,MENU[0][2]);
+    cell(38,640,1188,560);type_("LAST READ",80,694,600,23,"left",dim_());const L=SHELF[1].slice(0,4),cw=250;L.forEach((b,i)=>{const x=80+i*(cw+35);g.drawImage(cover(b,cw,375),x,724,cw,375);type_(b.read+"%",x,1146,600,28);hit_(x,724,cw,375,()=>{hero=b;lifted={b,nth:0};show_(null)})});hit_(1085,H-88,W-1085,88,()=>show_(null))}
+  if(k==="calendar"){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),1),off=(m.getDay()+6)%7,len=new Date(n.getFullYear(),n.getMonth()+1,0).getDate(),[x,y,w]=card_(n.toLocaleDateString("en",{month:"long",year:"numeric"}),1010,212+112*Math.ceil((off+len)/7)),c=w/7;[..."MTWTFSS"].forEach((d,i)=>type_(d,x+c*i+c/2,y+40,600,28,"center",dim_()));
+    for(let d=1;d<=len;d++){const i=off+d-1,a=x+(i%7)*c,b=y+64+fl(i/7)*112,done=d<=n.getDate();if(done){g.fillStyle=night?"#48484c":"#dcdce0";g.fillRect(a+4,b+4,c-8,104)}g.strokeStyle=ink();g.lineWidth=d===n.getDate()?5:1.5;g.strokeRect(a+4,b+4,c-8,104);type_(d,a+18,b+42,d===n.getDate()?700:400,30);if(done)type_(12+(d*17)%48+" min",a+c-14,b+92,400,22,"right",dim_())}}
+  if(k==="marks"){const L=[[0,"p. 52"],[2,"p. 118"],[11,"p. 7"],[22,"p. 203"],[27,"p. 340"]],[x,y,w]=card_("Bookmarks",1010,720);L.forEach(([i,p],j)=>{const b=BOOKS[i],t=y+20+j*112;g.drawImage(cover(b,60,90),x,t,60,90);type_(b.t,x+86,t+40,600,34);type_(b.a,x+86,t+80,400,28,"left",dim_());type_(p,x+w,t+56,400,30,"right",dim_())})}
+  if(k==="battery"){const[x,y,w]=card_("Battery statistics",900,520);[["Battery now","79%"],["Used since last charge","21%"],["Time since last charge","3 days"],["Used per hour of reading","1.8%"],["Time left, at this pace","11 days"]].forEach(([a,b],i)=>{type_(a,x,y+52+i*72,400,34);type_(b,x+w,y+52+i*72,600,34,"right")})}
+  if(k==="light"){const[x,y,w]=card_("Frontlight",900,330),set=v=>{bright=clamp(v,0,10);refresh()},bx=x+104,bw=w-208;button_(x,y+50,84,84,"−",()=>set(bright-1));button_(x+w-84,y+50,84,84,"+",()=>set(bright+1));g.strokeStyle=ink();g.lineWidth=3;g.strokeRect(bx,y+62,bw,60);g.fillStyle=ink();g.fillRect(bx+6,y+68,(bw-12)*bright/10,48);hit_(bx,y+50,bw,84,a=>set(Math.round((a-bx)/bw*10)));pop.slide=(a,b)=>{if(held&&held.x>bx-10&&held.x<bx+bw+10&&held.y>y+40&&held.y<y+144&&Math.abs(a-held.x)>6){pop.slid=true;set(Math.round((a-bx)/bw*10))}};type_(`Brightness ${bright} of 10`,x+w/2,y+184,400,30,"center",dim_())}
+  shade()}
+function shade(){if(bright<10){g.fillStyle=`rgba(0,0,0,${(10-bright)*.055})`;g.fillRect(0,0,W,H)}}
+function popKey(e){const k=e.key;if(k==="Escape"){e.preventDefault();show_(null)}else if(pop.k==="sleep"||pop.k==="black"){if(k==="Enter"||k===" "){e.preventDefault();show_(null)}}else if(pop.text!==undefined&&(pop.k==="search"||pop.k==="jump")&&!e.ctrlKey&&!e.metaKey){if(k==="Enter"){e.preventDefault();enter()}else if(k==="Backspace"){e.preventDefault();put(null)}else if([...k].length===1){e.preventDefault();put(k)}}}
+cv.onpointerdown=e=>{if(e.button||slide)return;const [x,y]=pos(e,cv);if(pop){held={x,y,pop};cv.setPointerCapture(e.pointerId);return}const k=spot(x,y),h=over(x,y);if(!h||(h.k!=="size"&&k!==null)){held={x,y,k,way:null};cv.setPointerCapture(e.pointerId);return}
   if(h.o.n!==sel)pick(h.o.n,true);const s=S.P[h.o.n].s;drag={k:h.k,x,y,o:h.o,m:mode(s),lift:num(s,"lift",0),on:false,mine:last};cv.setPointerCapture(e.pointerId)};
-cv.onpointermove=e=>{const [x,y]=pos(e,cv);if(!drag){const h=over(x,y);cv.style.cursor=!h?"":h.k==="size"?(h.o.up?"nwse-resize":"nesw-resize"):"ns-resize";return}
+cv.onpointermove=e=>{const [x,y]=pos(e,cv);if(held){if(held.pop){if(pop&&pop.slide)pop.slide(x,y)}else swipe(x,y);return}if(slide)return;if(pop){cv.style.cursor=under(x,y)?"pointer":"";return}if(!drag){const h=over(x,y),k=spot(x,y);cv.style.cursor=k!==null&&(!h||h.k!=="size")?(k==="card"?"grab":live(k)?"pointer":""):!h?(bookAt(x,y)?"pointer":""):h.k==="size"?(h.o.up?"nwse-resize":"nesw-resize"):"ns-resize";return}
   if(!drag.on){if(Math.hypot(x-drag.x,y-drag.y)<5)return;drag.on=true;mark()}
   const s=S.P[sel].s;if(drag.k==="size"){const o=drag.o;setScale((drag.o.up?o.h+y-drag.y:o.h-(y-drag.y))/(STAND*.8))}
   else{let l=clamp(drag.lift-(y-drag.y)/STAND,-.4,.6);if(Math.abs(l)<.014)l=0;setNum(s,"lift",l,0)}refresh()};
-cv.onpointerup=cv.onpointercancel=()=>{if(drag){drag=null;refresh()}};
-cv.onkeydown=e=>{if(!sel)return;const s=S.P[sel].s,k=e.key;if(k==="ArrowUp"||k==="ArrowDown"){e.preventDefault();change("key"+sel,()=>setNum(s,"lift",clamp(num(s,"lift",0)+(k==="ArrowUp"?.005:-.005),-.4,.6),0))}else if("+=-".includes(k)){e.preventDefault();change("key"+sel,()=>setScale(num(s,"scale",1)+(k==="-"?-.01:.01)))}else if(k==="Delete")$("del").click()};
+cv.onpointerup=cv.onpointercancel=e=>{if(held)letGo(e,e.type==="pointercancel");else if(drag){drag=null;refresh()}};
+cv.onkeydown=e=>{if(pop){popKey(e);return}if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();goPage(page+(e.key==="ArrowRight"?1:-1));return}if(!sel){if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();setHome(e.key==="ArrowDown")}return}const s=S.P[sel].s,k=e.key;if(k==="ArrowUp"||k==="ArrowDown"){e.preventDefault();change("key"+sel,()=>setNum(s,"lift",clamp(num(s,"lift",0)+(k==="ArrowUp"?.005:-.005),-.4,.6),0))}else if("+=-".includes(k)){e.preventDefault();change("key"+sel,()=>setScale(num(s,"scale",1)+(k==="-"?-.01:.01)))}else if(k==="Delete")$("del").click()};
 addEventListener("keydown",e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase(),typing=/^(text|textarea)$/.test(document.activeElement.type||"");if(k==="s"){e.preventDefault();if(dirty)save()}else if(!typing&&(k==="z"||k==="y")){e.preventDefault();(k==="y"||e.shiftKey)?step(future,past):step(past,future)}});
 
 // ---------- cleaning up a picture ----------

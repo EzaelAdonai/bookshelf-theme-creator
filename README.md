@@ -28,7 +28,7 @@ When you save over an existing theme, the old versions go into a folder called `
 With Bookshelf 7 or newer, and the Kindle on the same Wi-Fi as your PC:
 
 1. On the Kindle, open Bookshelf's menu, then **Online tools**, then **Browse and install theme packs**. It shows an address and a code.
-2. In the app, press **Send to Kindle** and type them in.
+2. In the app, press **Send to Kindle** and type them in. The right arrow key fills in the grey part of the address.
 3. When it's done, tap **Stop** on the Kindle.
 
 **Make zip** gives you a file instead, to send from a phone or copy by USB. A note inside the zip explains both.
@@ -41,6 +41,7 @@ With Bookshelf 7 or newer, and the Kindle on the same Wi-Fi as your PC:
 - Set day and night backgrounds, or make a pattern from your pieces.
 - Change the shelf, the theme's name and its colours.
 - Preview the home page or full shelves, in day or night, in colour or Kindle greys.
+- Use the preview like the Kindle itself: drag the top card up or down, swipe to turn pages, and try the tabs, search and menu. Books go into the top card when you tap them, but they don't open.
 
 ## Good to know
 

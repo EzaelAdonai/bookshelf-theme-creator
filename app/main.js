@@ -61,6 +61,7 @@ app.whenReady().then(() => {
       return { error: "Something went wrong while sending: " + err.message };
     } finally { sending = null; }
   });
+  ipcMain.handle("kindle-near", e => e.senderFrame && e.senderFrame.url === HOME ? kindle.near() : []);
   ipcMain.on("kindle-stop", () => { if (sending) sending.abort(); });
 
   win = new BrowserWindow({
