@@ -41,7 +41,7 @@ With Bookshelf 7 or newer, and the Kindle on the same Wi-Fi as your PC:
 - Set day and night backgrounds, or make a pattern from your pieces.
 - Change the shelf, the theme's name and its colours.
 - Preview the home page or full shelves, in day or night, in colour or Kindle greys.
-- Use the preview like the Kindle itself: drag the top card up or down, swipe to turn pages, and try the tabs, search and menu. Books go into the top card when you tap them, but they don't open.
+- Use the preview like the Kindle itself: click the book icon to slide the top card up or down, swipe to turn pages, and try the tabs, search and menu. Books go into the top card when you tap them, but they don't open.
 
 ## Good to know
 

@@ -197,7 +197,7 @@ body.drop::after{content:"Drop to add";position:fixed;inset:10px;z-index:9;displ
   <div class="stage" id="stage"><canvas id="c" width="1264" height="1680" tabindex="0" aria-label="Preview of the bookshelf. Left and right turn the page. With a piece chosen, up and down move it, and plus and minus change its size. With none chosen, up and down slide the book panel."></canvas><canvas id="pc" hidden aria-label="The picture being cleaned up"></canvas></div>
   <div class="bar" id="shelfBar">
     <div class="cap" role="group" aria-label="Page"><button id="prev" title="Previous page" aria-label="Previous page"><svg class="i"><use href="#left"/></svg></button><span id="pg">Page 1</span><button id="next" title="Next page" aria-label="Next page"><svg class="i"><use href="#right"/></svg></button><button id="shuffle" title="Shuffle: show another mix of pieces" aria-label="Shuffle"><svg class="i"><use href="#mix"/></svg><span class="t">Shuffle</span></button></div>
-    <div class="cap" role="group" aria-label="Layout"><button data-home="1" aria-pressed="true" title="The home page, with the book panel on top">Home</button><button data-home="0" aria-pressed="false" title="The book panel slid up, for three shelves. You can also drag it up on the preview">Shelves</button></div>
+    <div class="cap" role="group" aria-label="Layout"><button data-home="1" aria-pressed="true" title="The home page, with the book panel on top">Home</button><button data-home="0" aria-pressed="false" title="The book panel slid up, for three shelves. You can also click the book icon on the preview">Shelves</button></div>
     <div class="cap" role="group" aria-label="Light"><button data-night="0" aria-pressed="true" title="Day" aria-label="Day"><svg class="i"><use href="#sun"/></svg></button><button data-night="1" aria-pressed="false" title="Night" aria-label="Night"><svg class="i"><use href="#moon"/></svg></button></div>
     <div class="cap" role="group" aria-label="Colour"><button data-grey="0" aria-pressed="true">Colour</button><button data-grey="1" aria-pressed="false">Kindle greys</button></div>
     <div class="cap"><button id="zoom" aria-pressed="false">Zoom in</button></div>
@@ -819,8 +819,8 @@ function spot(x,y){const ty=home?572:572-SLIDE;
   if(y<H-88)return null;return x<190?"menu":x<350?"first":x<500?"prev":x<765?"jump":x<915?"next":x<1085?"last":"grid"}
 const bookAt=(x,y)=>shown.findIndex(o=>x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h)+1;
 const turns={first:()=>0,prev:()=>page-1,next:()=>page+1,last:()=>pages()-1},goPage=p=>{p=clamp(p,0,pages()-1);if(p!==page){page=p;refresh()}};
-const live=k=>turns[k]?clamp(turns[k](),0,pages()-1)!==page:k==="card"?!home:k==="books"?!home||!!lifted:k!==chip;
-function tap(k){if(turns[k])goPage(turns[k]());else if(k==="card")setHome(true);else if(k==="books"){hero=BOOKS[0];lifted=null;home?refresh():setHome(true)}
+const live=k=>turns[k]?clamp(turns[k](),0,pages()-1)!==page:k==="card"?!home:k==="books"?true:k!==chip;
+function tap(k){if(turns[k])goPage(turns[k]());else if(k==="card")setHome(true);else if(k==="books"){if(home)setHome(false);else{hero=BOOKS[0];lifted=null;setHome(true)}} // here it also slides the card away, which takes a swipe on the Kindle
   else if(k==="back"){found=null;page=0;refresh()}else if(k==="menu"||k==="grid"||k==="search"||k==="jump")show_({k,text:"",on:false});else if(k!==chip){chip=k;page=0;hero=BOOKS[0];lifted=null;refresh()}}
 function tapBook(i){const o=shown[i];hero=o.b;lifted={b:o.b,page,home,nth:shown.slice(0,i).filter(q=>q.b===o.b).length};home?refresh():setHome(true)} // into the card, never opened
 function beginSlide(){ // both pages are drawn once, then only moved
