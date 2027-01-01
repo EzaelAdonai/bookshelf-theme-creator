@@ -2,7 +2,7 @@
 
 Make your own themes for the [Bookshelf](https://github.com/AndyHazz/bookshelf.koplugin) plugin in KOReader, and see them on the shelf before they go on your Kindle.
 
-![A dark green shelf with a cat, a skull and a raven among old books. A potion bottle is dropped in and resized, then the shelf is shown at night and in Kindle greys](docs/demo.gif)
+![A picture of a skull on a white background is dropped onto a dark green bookshelf. The white goes away, the skull is made bigger, and a cat on the shelf above is moved so its tail hangs over the edge](docs/drop.gif)
 
 ## Download
 
@@ -31,17 +31,25 @@ With Bookshelf 7 or newer, and the Kindle on the same Wi-Fi as your PC:
 2. In the app, press **Send to Kindle** and type them in. The right arrow key fills in the grey part of the address.
 3. When it's done, tap **Stop** on the Kindle.
 
+![The Send to Kindle window: the address and code are typed in, a bar fills up, and it says Midnight Study is on your Kindle](docs/send.gif)
+
 **Make zip** gives you a file instead, to send from a phone or copy by USB. A note inside the zip explains both.
 
 ## What it does
 
-- Drag pieces to move and resize them, and choose whether each one stands, sits on the edge or hangs.
-- Add your own pictures. Plain backgrounds are removed automatically, and you can clean up the rest by hand.
-- Adjust outline, brightness and contrast.
-- Set day and night backgrounds, or make a pattern from your pieces.
-- Change the shelf, the theme's name and its colours.
-- Preview the home page or full shelves, in day or night, in colour or Kindle greys.
-- Use the preview like the Kindle itself: click the book icon to slide the top card up or down, swipe to turn pages, and try the tabs, search and menu. Books go into the top card when you tap them, but they don't open.
+**Arrange your pieces.** Drag them to move and resize them, and choose whether each one stands, sits on the edge or hangs. Plain backgrounds are removed automatically from pictures you add, and you can clean up the rest by hand. You can also adjust outline, brightness and contrast.
+
+**Change the background.** Use your own picture for day and for night, or make a pattern from your pieces. The shelf, the theme's name and its colours can be changed too.
+
+![One click turns the green wallpaper into a plum pattern made of the theme's own cat, skull and raven](docs/wallpaper.gif)
+
+**See it day or night**, in colour or in Kindle greys.
+
+![The shelf switches to night, then to greys](docs/light.gif)
+
+**Use the preview like the Kindle itself.** Click the book icon to slide the top card up or down, swipe to turn pages, and try the tabs, search and menu. Books go into the top card when you tap them, but they don't open.
+
+![The top card slides up to show three shelves, a book is tapped and goes into the card, and the page turns](docs/try.gif)
 
 ## Good to know
 
