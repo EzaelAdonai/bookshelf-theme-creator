@@ -6,10 +6,7 @@ Make your own themes for the [Bookshelf](https://github.com/AndyHazz/bookshelf.k
 
 ## Download
 
-From the [latest release](https://github.com/EzaelAdonai/bookshelf-theme-creator/releases/latest), for Windows 10 and 11 (64-bit):
-
-- **Setup** installs the app and adds it to the Start menu.
-- **Portable** is a single file that runs without installing. It takes a little longer to open.
+Get the `.exe` file from the [latest release](https://github.com/EzaelAdonai/bookshelf-theme-creator/releases/latest), for Windows 10 and 11 (64-bit). Open it to install the app, which then appears on your desktop and in the Start menu.
 
 The app is not signed, so Windows may say "Windows protected your PC" the first time. Press **More info**, then **Run anyway**.
 

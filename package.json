@@ -27,8 +27,7 @@
       "enableEmbeddedAsarIntegrityValidation": true,
       "onlyLoadAppFromAsar": true
     },
-    "win": { "icon": "app/icon.ico", "target": ["nsis", "portable"] },
-    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "Bookshelf-Theme-Creator-Setup-${version}.${ext}" },
-    "portable": { "artifactName": "Bookshelf-Theme-Creator-Portable-${version}.${ext}" }
+    "win": { "icon": "app/icon.ico", "target": ["nsis"] },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "Bookshelf-Theme-Creator-Setup-${version}.${ext}" }
   }
 }
