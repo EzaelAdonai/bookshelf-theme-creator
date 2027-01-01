@@ -29,3 +29,7 @@ When you save, the old versions go into a folder called `originals` inside the t
 - No themes or artwork are included.
 
 This is not an official part of Bookshelf or KOReader.
+
+## Licence
+
+[MIT](LICENSE): free to use, change and share.
